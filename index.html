@@ -285,8 +285,18 @@
   <section class="panel active" id="panel-daily">
     <div class="flow-card">
       <div class="live-top">
-        <div style="font-weight:700;font-size:0.94rem;">⚡ Live Sunsynk Power Flow</div>
-        <div class="small muted" id="liveMeta">Waiting for live.json...</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-weight:700;font-size:0.94rem;">⚡ Live Sunsynk Power Flow</span>
+          <span class="chip chip-cyan" id="flowExplain">Analyzing...</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="btnFlowMode" type="button" style="padding:3px 9px;font-size:0.74rem;" title="Toggle Schematic or Custom House View">🏠 House View</button>
+          <span class="small muted" id="liveMeta">Waiting for live.json...</span>
+        </div>
+      </div>
+      <div class="alert-box alert-warn" id="staleBanner" style="display:none;margin-bottom:10px;"></div>
+      <div id="houseViewWrap" style="display:none;margin-bottom:10px;text-align:center;">
+        <img id="houseImg" alt="Custom House Solar Flow" style="max-width:100%;max-height:360px;border-radius:12px;border:1px solid var(--border);" />
       </div>
 
       <div class="flow-svg-wrap">
@@ -993,6 +1003,53 @@ function renderLiveStrip() {
   if (snap.pv_ev != null) chipHtml.push(`<span class="chip">☀️ East ${fmt(snap.pv_ev, 0)}V • West ${fmt(snap.pv_wv, 0)}V</span>`);
   if (meta.pvgis_source) chipHtml.push(`<span class="chip">🛰️ ${esc(meta.pvgis_source)}</span>`);
   $("liveChips").innerHTML = chipHtml.join("");
+
+  const expEl = $("flowExplain");
+  if (expEl) {
+    let reason = "Balanced / Idle";
+    if (pvTot >= 50 && (batW || 0) <= -50 && (gridW || 0) < 30) reason = "Solar → Load + Battery Charge";
+    else if (pvTot >= 50 && (gridW || 0) <= -50) reason = "Solar → Load + Grid Export";
+    else if (pvTot >= 50 && (gridW || 0) >= 50) reason = "Solar + Grid → Load";
+    else if ((batW || 0) >= 80 && (gridW || 0) < 50) reason = "Battery → Home Load";
+    else if ((batW || 0) <= -150 && (gridW || 0) >= 150) reason = "Grid Charge / ToU Window";
+    else if ((gridW || 0) >= 50) reason = `Grid Import (${fmt(impP, 1)}p)`;
+    expEl.textContent = reason;
+  }
+
+  const staleBanner = $("staleBanner");
+  if (staleBanner && LIVE && LIVE.updated_epoch) {
+    const ageSec = Math.max(0, Math.round(Date.now() / 1000 - LIVE.updated_epoch));
+    const maxAge = Number(LIVE.stale_after_sec || 300);
+    if (ageSec > maxAge) {
+      staleBanner.style.display = "block";
+      staleBanner.innerHTML = `⏱️ <b>Telemetry stale (${Math.round(ageSec / 60)}m old):</b> Check VPS live pusher or Sunsynk cloud connection.`;
+    } else {
+      staleBanner.style.display = "none";
+    }
+  }
+
+  const houseUrl = (meta && meta.web_house_image_url) || localStorage.getItem("sunsynk_house_img") || "";
+  const btnFlow = $("btnFlowMode");
+  if (btnFlow) {
+    btnFlow.style.display = houseUrl ? "inline-block" : "none";
+    btnFlow.onclick = () => {
+      const wrap = $("houseViewWrap");
+      const svgWrap = document.querySelector(".flow-svg-wrap");
+      const img = $("houseImg");
+      if (!wrap || !svgWrap || !img) return;
+      const showHouse = wrap.style.display === "none";
+      if (showHouse) {
+        img.src = houseUrl;
+        wrap.style.display = "block";
+        svgWrap.style.display = "none";
+        btnFlow.textContent = "⚡ Schematic View";
+      } else {
+        wrap.style.display = "none";
+        svgWrap.style.display = "block";
+        btnFlow.textContent = "🏠 House View";
+      }
+    };
+  }
 }
 
 function populateDaySelect() {
