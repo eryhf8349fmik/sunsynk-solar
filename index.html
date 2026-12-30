@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#0b1120" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-<link rel="apple-touch-icon" href="icon-192.png" /> 
+<link rel="apple-touch-icon" href="icon-192.png" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
   :root[data-theme="dark"] {
@@ -187,6 +187,45 @@
   .muted { color: var(--muted); }
   .small { font-size: 0.76rem; }
   code { background: var(--bg); padding: 2px 5px; border-radius: 4px; font-size: 0.8em; }
+
+  /* Sunsynk-style Animated Power Flow Diagram */
+  .flow-card {
+    background: linear-gradient(145deg, var(--card) 0%, var(--card2) 100%);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .flow-svg-wrap {
+    width: 100%; max-width: 680px; margin: 4px auto 6px;
+  }
+  .flow-svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .flow-node {
+    fill: var(--bg); stroke: var(--border); stroke-width: 1.6;
+    transition: stroke 0.25s ease;
+  }
+  .flow-node.inv { fill: var(--card2); stroke: var(--accent); stroke-width: 2; }
+  .flow-node.active-amber { stroke: var(--amber); }
+  .flow-node.active-green { stroke: var(--green); }
+  .flow-node.active-orange { stroke: var(--orange); }
+  .flow-node.active-accent { stroke: var(--accent); }
+  .flow-label { fill: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .flow-val { fill: var(--text); font-size: 20px; font-weight: 800; }
+  .flow-sub { fill: var(--muted); font-size: 11px; font-weight: 600; }
+  .flow-track { fill: none; stroke: var(--border); stroke-width: 3.5; stroke-linecap: round; opacity: 0.55; }
+  .flow-stream {
+    fill: none; stroke-width: 4; stroke-linecap: round;
+    stroke-dasharray: 8 14; opacity: 0; transition: opacity 0.3s;
+  }
+  .flow-stream.fwd { opacity: 1; animation: flowFwd var(--spd, 1.4s) linear infinite; }
+  .flow-stream.rev { opacity: 1; animation: flowRev var(--spd, 1.4s) linear infinite; }
+  @keyframes flowFwd { from { stroke-dashoffset: 44; } to { stroke-dashoffset: 0; } }
+  @keyframes flowRev { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 44; } }
+  .inv-ring { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0.35; }
+  .inv-ring.live { animation: ringPulse 2.6s ease-out infinite; transform-origin: 340px 185px; }
+  @keyframes ringPulse {
+    0% { transform: scale(0.95); opacity: 0.55; }
+    100% { transform: scale(1.22); opacity: 0; }
+  }
+
 </style>
 </head>
 <body>
@@ -218,33 +257,78 @@
 
   <!-- ==================== TAB 1: LIVE & DAILY ==================== -->
   <section class="panel active" id="panel-daily">
-    <div class="live-banner">
+    <div class="flow-card">
       <div class="live-top">
-        <div style="font-weight:700;font-size:0.92rem;">⚡ Live Inverter Power Flow</div>
+        <div style="font-weight:700;font-size:0.94rem;">⚡ Live Sunsynk Power Flow</div>
         <div class="small muted" id="liveMeta">Waiting for live.json...</div>
       </div>
-      <div class="grid-4" style="margin-bottom:0;">
-        <div class="card" style="background:var(--bg);">
-          <div class="kpi-label">Solar PV Now</div>
-          <div class="kpi-val c-amber" id="livePV">—</div>
-          <div class="kpi-sub" id="livePVSplit">E — / W —</div>
-        </div>
-        <div class="card" style="background:var(--bg);">
-          <div class="kpi-label">House Load Now</div>
-          <div class="kpi-val c-accent" id="liveLoad">—</div>
-          <div class="kpi-sub" id="liveLoadToday">Today: —</div>
-        </div>
-        <div class="card" style="background:var(--bg);">
-          <div class="kpi-label">Battery</div>
-          <div class="kpi-val c-green" id="liveBat">—</div>
-          <div class="kpi-sub" id="liveBatSub">SOC —% • — V</div>
-        </div>
-        <div class="card" style="background:var(--bg);">
-          <div class="kpi-label">Grid Flow</div>
-          <div class="kpi-val" id="liveGrid">—</div>
-          <div class="kpi-sub" id="liveGridSub">— V • — Hz</div>
-        </div>
+
+      <div class="flow-svg-wrap">
+        <svg class="flow-svg" viewBox="0 0 680 370" role="img" aria-label="Live Solar, Battery, Grid and Home Power Flow">
+          <!-- Static connector tracks (all routed through center inverter hub at 340, 185) -->
+          <path class="flow-track" d="M 340 102 L 340 144" />
+          <path class="flow-track" d="M 340 226 L 340 268" />
+          <path class="flow-track" d="M 294 185 L 204 185" />
+          <path class="flow-track" d="M 476 185 L 386 185" />
+
+          <!-- Animated flow streams -->
+          <!-- Solar -> Inverter (fwd = downward) -->
+          <path id="stSolar" class="flow-stream" stroke="var(--amber)" d="M 340 102 L 340 144" />
+          <!-- Inverter -> Home (fwd = downward) -->
+          <path id="stHome" class="flow-stream" stroke="var(--accent)" d="M 340 226 L 340 268" />
+          <!-- Inverter <-> Battery (fwd = left to battery charging; rev = right discharging to inverter) -->
+          <path id="stBat" class="flow-stream" stroke="var(--green)" d="M 294 185 L 204 185" />
+          <!-- Grid <-> Inverter (fwd = left importing from grid; rev = right exporting to grid) -->
+          <path id="stGrid" class="flow-stream" stroke="var(--orange)" d="M 476 185 L 386 185" />
+
+          <!-- TOP NODE: SOLAR PV -->
+          <g transform="translate(220, 8)">
+            <rect id="ndSolar" class="flow-node" x="0" y="0" width="240" height="92" rx="16" />
+            <text class="flow-label" x="120" y="23" text-anchor="middle">☀️ SOLAR PV</text>
+            <text id="livePV" class="flow-val" x="120" y="52" text-anchor="middle" fill="var(--amber)">— W</text>
+            <text id="livePVSplit" class="flow-sub" x="120" y="72" text-anchor="middle">E — W • W — W</text>
+            <text id="livePVToday" class="flow-sub" x="120" y="86" text-anchor="middle"></text>
+          </g>
+
+          <!-- CENTER HUB: SUNSYNK INVERTER -->
+          <circle id="invRing" class="inv-ring live" cx="340" cy="185" r="46" />
+          <rect class="flow-node inv" x="294" y="144" width="92" height="82" rx="18" />
+          <text class="flow-label" x="340" y="169" text-anchor="middle" fill="var(--accent)">SUNSYNK</text>
+          <text class="flow-val" x="340" y="194" text-anchor="middle" style="font-size:15px;">8 kW</text>
+          <text id="invTempMini" class="flow-sub" x="340" y="213" text-anchor="middle">—°C</text>
+
+          <!-- LEFT NODE: BATTERY -->
+          <g transform="translate(10, 125)">
+            <rect id="ndBat" class="flow-node" x="0" y="0" width="192" height="120" rx="16" />
+            <text class="flow-label" x="96" y="23" text-anchor="middle">🔋 BATTERY</text>
+            <!-- Dynamic mini battery SOC bar -->
+            <rect x="26" y="33" width="140" height="12" rx="6" fill="var(--card2)" stroke="var(--border)" stroke-width="1" />
+            <rect id="batSocBar" x="27" y="34" width="0" height="10" rx="5" fill="var(--green)" />
+            <text id="liveBat" class="flow-val" x="96" y="72" text-anchor="middle" fill="var(--green)">—%</text>
+            <text id="liveBatSub" class="flow-sub" x="96" y="92" text-anchor="middle">Idle</text>
+            <text id="liveBatVolt" class="flow-sub" x="96" y="108" text-anchor="middle">— V • —°C</text>
+          </g>
+
+          <!-- RIGHT NODE: GRID -->
+          <g transform="translate(478, 125)">
+            <rect id="ndGrid" class="flow-node" x="0" y="0" width="192" height="120" rx="16" />
+            <text class="flow-label" x="96" y="23" text-anchor="middle">🔌 GRID</text>
+            <text id="liveGridDir" class="flow-sub" x="96" y="42" text-anchor="middle">Standby</text>
+            <text id="liveGrid" class="flow-val" x="96" y="72" text-anchor="middle" fill="var(--orange)">— W</text>
+            <text id="liveGridSub" class="flow-sub" x="96" y="92" text-anchor="middle">— V • — Hz</text>
+            <text id="liveGridToday" class="flow-sub" x="96" y="108" text-anchor="middle">Today: — kWh</text>
+          </g>
+
+          <!-- BOTTOM NODE: HOME LOAD -->
+          <g transform="translate(220, 270)">
+            <rect id="ndHome" class="flow-node" x="0" y="0" width="240" height="92" rx="16" />
+            <text class="flow-label" x="120" y="23" text-anchor="middle">🏠 HOME LOAD</text>
+            <text id="liveLoad" class="flow-val" x="120" y="53" text-anchor="middle" fill="var(--accent)">— W</text>
+            <text id="liveLoadToday" class="flow-sub" x="120" y="74" text-anchor="middle">Today: — kWh</text>
+          </g>
+        </svg>
       </div>
+
       <div class="chips" id="liveChips"></div>
     </div>
 
@@ -455,7 +539,7 @@
 // ============================================================================
 const GITHUB_USER = "eryhf8349fmik";
 const GIST_ID     = "d376296c5fe99d7ca92853d4a39b089c";
-const AUTO_REFRESH_MS = 5 * 60 * 1000; // Auto-refresh every 5 minutes
+const AUTO_REFRESH_MS = 90 * 1000; // Smart 90s auto-refresh while open (pauses when screen locked)
 
 // Allow URL override: ?gist=xxxx&user=yyyy
 const urlParams = new URLSearchParams(window.location.search);
@@ -467,6 +551,7 @@ let LIVE = null;
 let CHARTS = {};
 let SELECTED_DATE = null;
 let SELECTED_SCEN_IDX = 0;
+let LAST_FETCH_MS = 0;
 
 const $ = (id) => document.getElementById(id);
 const fmt = (v, dp = 2, suffix = "") => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(dp) + suffix;
@@ -539,6 +624,7 @@ async function fetchGistData() {
     if (!histObj && !liveObj) throw new Error("No history.json or live.json found in Gist yet.");
     HIST = histObj;
     LIVE = liveObj;
+    LAST_FETCH_MS = Date.now();
     mergeLiveIntoHistory();
     renderAll();
   } catch (err) {
@@ -588,16 +674,7 @@ function renderAll() {
   $("sysSub").textContent =
     `${fmt(meta.pv_kwp || 9.3, 2)} kWp East/West • ${fmt(meta.bat_kwh || 10.64, 2)} kWh Battery • ${fmt(meta.inv_kw || 8.0, 0)} kW Sunsynk • ${meta.location || "Stoke-on-Trent"}`;
 
-  // Live freshness badge
-  const updatedStr = (LIVE && LIVE.updated_uk) || meta.synced_uk || "";
-  if (LIVE && LIVE.updated_epoch) {
-    const ageMin = Math.round((Date.now() / 1000 - LIVE.updated_epoch) / 60);
-    if (ageMin <= 12) setLiveStatus("pulse", `Live • ${ageMin <= 1 ? "just now" : ageMin + "m ago"}`);
-    else if (ageMin <= 90) setLiveStatus("stale", `Updated ${ageMin}m ago`);
-    else setLiveStatus("stale", `Last live: ${updatedStr.slice(5, 16)}`);
-  } else {
-    setLiveStatus("stale", `Synced ${updatedStr.slice(5, 16)}`);
-  }
+  updateLiveFreshnessBadge();
 
   renderLiveStrip();
   populateDaySelect();
@@ -613,8 +690,47 @@ function renderAll() {
 // ============================================================================
 // TAB 1: LIVE STRIP & DAILY EXPLORER
 // ============================================================================
+function updateLiveFreshnessBadge() {
+  const meta = (HIST && HIST.meta) || {};
+  const updatedStr = (LIVE && LIVE.updated_uk) || meta.synced_uk || "";
+  if (LIVE && LIVE.updated_epoch) {
+    const ageSec = Math.max(0, Math.round(Date.now() / 1000 - LIVE.updated_epoch));
+    const ageMin = Math.floor(ageSec / 60);
+    if (ageSec < 90) {
+      setLiveStatus("pulse", ageSec < 15 ? "Live • just now" : `Live • ${ageSec}s ago`);
+    } else if (ageMin <= 5) {
+      setLiveStatus("pulse", `Live • ${ageMin}m ago`);
+    } else if (ageMin <= 90) {
+      setLiveStatus("stale", `Updated ${ageMin}m ago`);
+    } else {
+      setLiveStatus("stale", `Last live: ${updatedStr.slice(5, 16)}`);
+    }
+  } else if (updatedStr) {
+    setLiveStatus("stale", `Synced ${updatedStr.slice(5, 16)}`);
+  }
+}
+
+function setFlowStream(elId, dir, watts, colorVar) {
+  const el = $(elId);
+  if (!el) return;
+  el.classList.remove("fwd", "rev");
+  if (!dir || Math.abs(watts) < 20) return;
+  if (colorVar) el.setAttribute("stroke", `var(${colorVar})`);
+  const spd = Math.max(0.45, Math.min(2.1, 2.1 - (Math.abs(watts) / 2600) * 1.55));
+  el.style.setProperty("--spd", spd.toFixed(2) + "s");
+  el.classList.add(dir);
+}
+
+function setNodeHighlight(elId, activeClass) {
+  const el = $(elId);
+  if (!el) return;
+  el.classList.remove("active-amber", "active-green", "active-orange", "active-accent");
+  if (activeClass) el.classList.add(activeClass);
+}
+
 function renderLiveStrip() {
   const snap = (LIVE && LIVE.now) || (HIST.snaps && HIST.snaps[HIST.snaps.length - 1]) || null;
+  const todayObj = (LIVE && LIVE.today) || (HIST.daily && HIST.daily[HIST.daily.length - 1]) || {};
   const hideLoad = !!(HIST.meta && HIST.meta.hide_live_load);
   if (!snap) {
     $("liveMeta").textContent = "No live snapshot available yet.";
@@ -624,47 +740,100 @@ function renderLiveStrip() {
   const pvE = Number(snap.pv_e ?? 0);
   const pvW = Number(snap.pv_w ?? 0);
   const pvTot = snap.pv_w_tot != null ? Number(snap.pv_w_tot) : (pvE + pvW);
-  const loadW = snap.load_w;
-  const batW = snap.bat_w;
-  const gridW = snap.grid_w;
-  const soc = snap.soc;
+  const loadW = snap.load_w != null ? Number(snap.load_w) : null;
+  const batW = snap.bat_w != null ? Number(snap.bat_w) : null;
+  const gridW = snap.grid_w != null ? Number(snap.grid_w) : null;
+  const soc = snap.soc != null ? Number(snap.soc) : null;
 
-  $("liveMeta").textContent = `Last reading: ${(LIVE && LIVE.updated_uk) || (snap.date + " " + snap.time)} UK`;
+  $("liveMeta").textContent = `Updated ${(LIVE && LIVE.updated_uk) || (snap.date + " " + snap.time)} UK`;
+
+  // 1. SOLAR NODE
   $("livePV").textContent = `${Math.round(pvTot).toLocaleString()} W`;
   $("livePVSplit").textContent = `East ${Math.round(pvE)} W • West ${Math.round(pvW)} W`;
+  const pvDay = snap.inv_pv_today != null ? snap.inv_pv_today : todayObj.pv;
+  $("livePVToday").textContent = pvDay != null ? `Today: ${fmt(pvDay, 2)} kWh` : "";
+  setFlowStream("stSolar", pvTot >= 20 ? "fwd" : null, pvTot, "--amber");
+  setNodeHighlight("ndSolar", pvTot >= 20 ? "active-amber" : null);
 
+  // 2. INVERTER CENTER HUB
+  $("invTempMini").textContent = snap.dc_t != null ? `DC ${fmt(snap.dc_t, 0)}°C` : "Online";
+
+  // 3. BATTERY NODE (negative batW = charging -> fwd left; positive batW = discharging -> rev right)
+  $("liveBat").textContent = soc != null ? `${Math.round(soc)}%` : "—%";
+  const socClamped = soc != null ? Math.max(0, Math.min(100, soc)) : 0;
+  const barEl = $("batSocBar");
+  if (barEl) {
+    barEl.setAttribute("width", (socClamped * 1.38).toFixed(1));
+    barEl.setAttribute("fill", socClamped <= 15 ? "var(--red)" : (socClamped <= 30 ? "var(--amber)" : "var(--green)"));
+  }
+  let batTxt = "Idle";
+  let batDir = null;
+  let batCol = "--green";
+  if (batW != null) {
+    if (batW <= -20) {
+      batTxt = `Charging ${Math.abs(Math.round(batW)).toLocaleString()} W`;
+      batDir = "fwd";
+      batCol = "--green";
+      setNodeHighlight("ndBat", "active-green");
+    } else if (batW >= 20) {
+      batTxt = `Discharging ${Math.round(batW).toLocaleString()} W`;
+      batDir = "rev";
+      batCol = "--cyan";
+      setNodeHighlight("ndBat", "active-accent");
+    } else {
+      batTxt = `Standby (${Math.round(batW)} W)`;
+      setNodeHighlight("ndBat", null);
+    }
+  }
+  $("liveBatSub").textContent = batTxt;
+  $("liveBatVolt").textContent = `${snap.bat_v != null ? fmt(snap.bat_v, 1) + " V" : "— V"} • ${snap.bat_t != null ? fmt(snap.bat_t, 0) + "°C" : "—°C"}`;
+  setFlowStream("stBat", batDir, batW || 0, batCol);
+
+  // 4. GRID NODE (positive gridW = importing -> fwd left; negative gridW = exporting -> rev right)
+  if (gridW != null) {
+    if (gridW <= -20) {
+      $("liveGridDir").textContent = "Exporting";
+      $("liveGrid").textContent = `${Math.abs(Math.round(gridW)).toLocaleString()} W`;
+      $("liveGrid").setAttribute("fill", "var(--green)");
+      setFlowStream("stGrid", "rev", gridW, "--green");
+      setNodeHighlight("ndGrid", "active-green");
+    } else if (gridW >= 20) {
+      $("liveGridDir").textContent = "Importing";
+      $("liveGrid").textContent = `${Math.round(gridW).toLocaleString()} W`;
+      $("liveGrid").setAttribute("fill", "var(--orange)");
+      setFlowStream("stGrid", "fwd", gridW, "--orange");
+      setNodeHighlight("ndGrid", "active-orange");
+    } else {
+      $("liveGridDir").textContent = "Balanced";
+      $("liveGrid").textContent = `${Math.round(gridW)} W`;
+      $("liveGrid").setAttribute("fill", "var(--muted)");
+      setFlowStream("stGrid", null, 0, "--orange");
+      setNodeHighlight("ndGrid", null);
+    }
+  } else {
+    $("liveGridDir").textContent = "Standby";
+    $("liveGrid").textContent = "— W";
+    setFlowStream("stGrid", null, 0, "--orange");
+  }
+  $("liveGridSub").textContent = `${snap.grid_v != null ? fmt(snap.grid_v, 1) + " V" : "— V"} • ${snap.grid_hz != null ? fmt(snap.grid_hz, 2) + " Hz" : "— Hz"}`;
+  const impDay = snap.inv_imp_today != null ? snap.inv_imp_today : todayObj.imp;
+  $("liveGridToday").textContent = impDay != null ? `Today Imp: ${fmt(impDay, 2)} kWh` : "";
+
+  // 5. HOME LOAD NODE
   if (hideLoad) {
     $("liveLoad").textContent = "Hidden";
     $("liveLoadToday").textContent = "Privacy mode enabled";
+    setFlowStream("stHome", null, 0, "--accent");
+    setNodeHighlight("ndHome", null);
   } else {
-    $("liveLoad").textContent = loadW != null ? `${Math.round(loadW).toLocaleString()} W` : "—";
-    const invLd = snap.inv_load != null ? `${fmt(snap.inv_load, 1)} kWh today` : (LIVE && LIVE.today ? `${fmt(LIVE.today.ld, 2)} kWh today` : "");
-    $("liveLoadToday").textContent = invLd || "—";
+    $("liveLoad").textContent = loadW != null ? `${Math.round(loadW).toLocaleString()} W` : "— W";
+    const invLd = snap.inv_load != null ? snap.inv_load : todayObj.ld;
+    $("liveLoadToday").textContent = invLd != null ? `Today: ${fmt(invLd, 2)} kWh` : "—";
+    setFlowStream("stHome", (loadW || 0) >= 20 ? "fwd" : null, loadW || 0, "--accent");
+    setNodeHighlight("ndHome", (loadW || 0) >= 20 ? "active-accent" : null);
   }
 
-  let batTxt = soc != null ? `${Math.round(soc)}%` : "—";
-  let batState = "Idle";
-  if (batW != null) {
-    if (batW < -30) batState = `Charging ${Math.abs(Math.round(batW))} W`;
-    else if (batW > 30) batState = `Discharging ${Math.round(batW)} W`;
-    else batState = `Standby (${Math.round(batW)} W)`;
-  }
-  $("liveBat").textContent = batTxt;
-  $("liveBatSub").textContent = `${batState}${snap.bat_v != null ? " • " + fmt(snap.bat_v, 1) + " V" : ""}`;
-
-  if (gridW != null) {
-    if (gridW < -20) {
-      $("liveGrid").textContent = `Export ${Math.abs(Math.round(gridW))} W`;
-      $("liveGrid").className = "kpi-val c-green";
-    } else {
-      $("liveGrid").textContent = `Import ${Math.round(gridW)} W`;
-      $("liveGrid").className = "kpi-val c-orange";
-    }
-  } else {
-    $("liveGrid").textContent = "—";
-  }
-  $("liveGridSub").textContent = `${snap.grid_v != null ? fmt(snap.grid_v, 1) + " V" : "— V"} • ${snap.grid_hz != null ? fmt(snap.grid_hz, 2) + " Hz" : "— Hz"}`;
-
+  // Telemetry chips
   const chips = [];
   if (snap.bat_v != null) chips.push(`🔋 Pack ${fmt(snap.bat_v, 1)}V (${fmt(snap.bat_v / 16, 2)}V/cell)`);
   if (snap.bat_t != null) chips.push(`🌡️ Bat ${fmt(snap.bat_t, 0)}°C`);
@@ -1371,9 +1540,18 @@ const savedTheme = localStorage.getItem("sunsynk_theme");
 if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
 
 fetchGistData();
-setInterval(fetchGistData, AUTO_REFRESH_MS);
-  if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js"); }
-
+setInterval(() => {
+  if (!document.hidden) fetchGistData();
+}, AUTO_REFRESH_MS);
+setInterval(updateLiveFreshnessBadge, 10000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && (Date.now() - LAST_FETCH_MS) > 20000) {
+    fetchGistData();
+  }
+});
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>
