@@ -4,6 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Sunsynk Solar Dashboard — Live</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0b1120" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" /> 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
   :root[data-theme="dark"] {
@@ -1368,6 +1372,8 @@ if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
 
 fetchGistData();
 setInterval(fetchGistData, AUTO_REFRESH_MS);
+  if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js"); }
+
 </script>
 </body>
 </html>
