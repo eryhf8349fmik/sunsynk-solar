@@ -226,6 +226,32 @@
     100% { transform: scale(1.22); opacity: 0; }
   }
 
+
+  /* Today vs Solcast Pacing Strip */
+  .pacing-wrap {
+    margin-top: 10px; padding: 9px 12px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--border);
+  }
+  .pacing-head {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; flex-wrap: wrap; font-size: 0.76rem; margin-bottom: 6px;
+  }
+  .pacing-track {
+    height: 8px; background: var(--card2); border-radius: 999px;
+    overflow: hidden; border: 1px solid var(--border);
+  }
+  .pacing-fill {
+    height: 100%; border-radius: 999px; transition: width 0.45s ease;
+    background: linear-gradient(90deg, var(--amber), var(--orange));
+  }
+  .pacing-fill.ahead { background: linear-gradient(90deg, var(--green), var(--cyan)); }
+  .chip.chip-green { border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.14); color: var(--green); font-weight: 700; }
+  .chip.chip-orange { border-color: rgba(251, 146, 60, 0.5); background: rgba(251, 146, 60, 0.14); color: var(--orange); font-weight: 700; }
+  .chip.chip-cyan { border-color: rgba(6, 182, 212, 0.5); background: rgba(6, 182, 212, 0.14); color: var(--cyan); font-weight: 700; }
+  .no-curve-msg {
+    display: none; text-align: center; padding: 48px 16px; color: var(--muted); font-size: 0.86rem;
+  }
+
 </style>
 </head>
 <body>
@@ -330,6 +356,14 @@
         </svg>
       </div>
 
+      <div class="pacing-wrap" id="solcastPacing" style="display:none;">
+        <div class="pacing-head">
+          <span id="pacingLabel">☀️ Today vs Solcast P50</span>
+          <span id="pacingRight" class="muted">—</span>
+        </div>
+        <div class="pacing-track"><div class="pacing-fill" id="pacingFill" style="width:0%;"></div></div>
+      </div>
+
       <div class="chips" id="liveChips"></div>
     </div>
 
@@ -356,7 +390,8 @@
         <span id="dailyChartTitle">Intraday Power &amp; Battery SOC</span>
         <span class="small muted" id="dailyChartNote">East + West PV, Load, Grid &amp; SOC %</span>
       </div>
-      <div class="chart-wrap tall"><canvas id="chartDailyPower"></canvas></div>
+      <div class="chart-wrap tall" id="dailyChartBox"><canvas id="chartDailyPower"></canvas></div>
+      <div class="no-curve-msg" id="dailyNoCurve">Intraday curve archived beyond the 60-day fast web window — full daily KPIs remain above and inside <code>sunsynk_master.xlsx</code>.</div>
     </div>
 
     <div class="grid-2">
@@ -540,7 +575,8 @@
 // ============================================================================
 const GITHUB_USER = "eryhf8349fmik";
 const GIST_ID     = "d376296c5fe99d7ca92853d4a39b089c";
-const AUTO_REFRESH_MS = 90 * 1000; // Smart 90s auto-refresh while open (pauses when screen locked)
+const AUTO_REFRESH_MS = 90 * 1000;       // Live-only refresh every 90s while open (no chart flicker)
+const FULL_REFRESH_MS = 15 * 60 * 1000;  // Full history.json refresh every 15 mins
 
 // Allow URL override: ?gist=xxxx&user=yyyy
 const urlParams = new URLSearchParams(window.location.search);
@@ -553,6 +589,7 @@ let CHARTS = {};
 let SELECTED_DATE = null;
 let SELECTED_SCEN_IDX = 0;
 let LAST_FETCH_MS = 0;
+let LAST_FULL_FETCH_MS = 0;
 
 const $ = (id) => document.getElementById(id);
 const fmt = (v, dp = 2, suffix = "") => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(dp) + suffix;
@@ -573,7 +610,7 @@ function makeChart(id, config) {
 // ============================================================================
 // DATA FETCHING (GitHub Gist API with raw CDN fallback — zero stale cache!)
 // ============================================================================
-async function fetchGistData() {
+async function fetchGistData(mode = "full") {
   if (!ACTIVE_GIST || ACTIVE_GIST.startsWith("PASTE_")) {
     $("setupBanner").style.display = "block";
     $("setupBanner").innerHTML =
@@ -581,11 +618,12 @@ async function fetchGistData() {
     setLiveStatus("stale", "Not configured");
     return;
   }
+  const needFull = (mode === "full") || !HIST || ((Date.now() - LAST_FULL_FETCH_MS) >= FULL_REFRESH_MS);
   $("setupBanner").style.display = "none";
-  setLiveStatus("pulse", "Refreshing...");
+  if (needFull) setLiveStatus("pulse", "Refreshing...");
 
   try {
-    let histObj = null;
+    let histObj = needFull ? null : HIST;
     let liveObj = null;
 
     // 1. Primary path: GitHub Gist API (gives exact commit raw_urls -> zero CDN staleness!)
@@ -608,31 +646,60 @@ async function fetchGistData() {
         }
         return null;
       }
-      [histObj, liveObj] = await Promise.all([readGistFile("history.json"), readGistFile("live.json")]);
+      if (needFull) {
+        [histObj, liveObj] = await Promise.all([readGistFile("history.json"), readGistFile("live.json")]);
+      } else {
+        liveObj = await readGistFile("live.json");
+      }
     } else if (ACTIVE_USER && !ACTIVE_USER.startsWith("PASTE_")) {
       // 2. Fallback path: Raw Gist CDN (if viewer IP hits GitHub API 60/hr limit)
       const ts = Date.now();
-      const [rH, rL] = await Promise.all([
-        fetch(`https://gist.githubusercontent.com/${ACTIVE_USER}/${ACTIVE_GIST}/raw/history.json?t=${ts}`, { cache: "no-store" }),
-        fetch(`https://gist.githubusercontent.com/${ACTIVE_USER}/${ACTIVE_GIST}/raw/live.json?t=${ts}`, { cache: "no-store" }),
-      ]);
-      if (rH.ok) histObj = await rH.json();
-      if (rL.ok) liveObj = await rL.json();
+      if (needFull) {
+        const [rH, rL] = await Promise.all([
+          fetch(`https://gist.githubusercontent.com/${ACTIVE_USER}/${ACTIVE_GIST}/raw/history.json?t=${ts}`, { cache: "no-store" }),
+          fetch(`https://gist.githubusercontent.com/${ACTIVE_USER}/${ACTIVE_GIST}/raw/live.json?t=${ts}`, { cache: "no-store" }),
+        ]);
+        if (rH.ok) histObj = await rH.json();
+        if (rL.ok) liveObj = await rL.json();
+      } else {
+        const rL = await fetch(`https://gist.githubusercontent.com/${ACTIVE_USER}/${ACTIVE_GIST}/raw/live.json?t=${ts}`, { cache: "no-store" });
+        if (rL.ok) liveObj = await rL.json();
+      }
     } else {
       throw new Error(`GitHub API HTTP ${apiResp.status}`);
     }
 
     if (!histObj && !liveObj) throw new Error("No history.json or live.json found in Gist yet.");
-    HIST = histObj;
-    LIVE = liveObj;
+    if (needFull) {
+      HIST = histObj;
+      LAST_FULL_FETCH_MS = Date.now();
+    }
+    if (liveObj) LIVE = liveObj;
     LAST_FETCH_MS = Date.now();
     mergeLiveIntoHistory();
-    renderAll();
+
+    if (needFull) {
+      renderAll();
+    } else {
+      renderLiveOnly();
+    }
   } catch (err) {
     console.error(err);
     setLiveStatus("err", "Sync error");
-    $("setupBanner").style.display = "block";
-    $("setupBanner").innerHTML = `<b>Could not load Gist data:</b> ${esc(err.message)}. Make sure <code>sunsynk_logger.py</code> has run at least once with <code>enable_web_publish: true</code>.`;
+    if (needFull) {
+      $("setupBanner").style.display = "block";
+      $("setupBanner").innerHTML = `<b>Could not load Gist data:</b> ${esc(err.message)}. Make sure <code>sunsynk_logger.py</code> has run at least once with <code>enable_web_publish: true</code>.`;
+    }
+  }
+}
+
+function renderLiveOnly() {
+  if (!HIST) return;
+  updateLiveFreshnessBadge();
+  renderLiveStrip();
+  // Silently refresh today's KPI cards & intraday curve without redrawing other tabs
+  if (LIVE && LIVE.date && SELECTED_DATE === LIVE.date) {
+    renderDailyKPIsAndCurve(true);
   }
 }
 
@@ -772,24 +839,53 @@ function renderLiveStrip() {
     pctEl.textContent = soc != null ? `${Math.round(soc)}%` : "—%";
     pctEl.setAttribute("fill", soc != null ? socColor : "var(--muted)");
   }
+  const meta = (HIST && HIST.meta) || {};
+  const batCap = Number(meta.bat_kwh || 10.64);
+  const batMin = Number(meta.bat_min_soc ?? 20);
+  const batChgEff = Number(meta.bat_chg_eff || 0.935);
+  const batDisEff = Number(meta.bat_dis_eff || 0.935);
+  const fmtDur = (hrs) => {
+    if (!Number.isFinite(hrs) || hrs <= 0) return "";
+    if (hrs >= 24) return ">24h";
+    const mins = Math.round(hrs * 60);
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h > 0 ? `~${h}h ${String(m).padStart(2, "0")}m` : `~${m}m`;
+  };
+
   let batTxt = "Standby";
+  let batEtaChip = "";
   let batDir = null;
   let batCol = "--green";
   if (batW != null) {
     const absBatW = Math.abs(Math.round(batW));
     $("liveBat").textContent = `${absBatW.toLocaleString()} W`;
     if (batW <= -20) {
-      batTxt = "Charging";
       batDir = "fwd";
       batCol = "--green";
       $("liveBat").setAttribute("fill", "var(--green)");
       setNodeHighlight("ndBat", "active-green");
+      if (absBatW >= 50 && soc != null && soc < 99) {
+        const roomKwh = Math.max(0, ((100 - soc) / 100) * batCap / batChgEff);
+        const dur = fmtDur(roomKwh / (absBatW / 1000));
+        batTxt = dur ? `Charging • ${dur}` : "Charging";
+        if (dur) batEtaChip = `⏱️ ${dur} to 100%`;
+      } else {
+        batTxt = "Charging";
+      }
     } else if (batW >= 20) {
-      batTxt = "Discharging";
       batDir = "rev";
       batCol = "--cyan";
       $("liveBat").setAttribute("fill", "var(--cyan)");
       setNodeHighlight("ndBat", "active-accent");
+      if (absBatW >= 50 && soc != null && soc > batMin + 1) {
+        const remKwh = Math.max(0, ((soc - batMin) / 100) * batCap * batDisEff);
+        const dur = fmtDur(remKwh / (absBatW / 1000));
+        batTxt = dur ? `Discharging • ${dur}` : "Discharging";
+        if (dur) batEtaChip = `⏱️ ${dur} to ${Math.round(batMin)}%`;
+      } else {
+        batTxt = "Discharging";
+      }
     } else {
       batTxt = "Standby";
       $("liveBat").setAttribute("fill", "var(--muted)");
@@ -848,14 +944,55 @@ function renderLiveStrip() {
     setNodeHighlight("ndHome", (loadW || 0) >= 20 ? "active-accent" : null);
   }
 
-  // Telemetry chips
-  const chips = [];
-  if (snap.bat_v != null) chips.push(`🔋 Pack ${fmt(snap.bat_v, 1)}V (${fmt(snap.bat_v / 16, 2)}V/cell)`);
-  if (snap.bat_t != null) chips.push(`🌡️ Bat ${fmt(snap.bat_t, 0)}°C`);
-  if (snap.dc_t != null) chips.push(`⚡ DC ${fmt(snap.dc_t, 1)}°C / IGBT ${fmt(snap.igbt_t, 1)}°C`);
-  if (snap.pv_ev != null) chips.push(`☀️ East ${fmt(snap.pv_ev, 0)}V • West ${fmt(snap.pv_wv, 0)}V`);
-  if (HIST.meta && HIST.meta.pvgis_source) chips.push(`🛰️ ${HIST.meta.pvgis_source}`);
-  $("liveChips").innerHTML = chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("");
+  // Today vs Solcast P50 pacing strip
+  const liveDate = (LIVE && LIVE.date) || snap.date;
+  const scToday = (HIST.solcast && liveDate && HIST.solcast[liveDate]) || null;
+  const p50Day = scToday ? scToday.p50_kwh : (todayObj.p50 != null ? todayObj.p50 : null);
+  const pvActual = (snap.inv_pv_today != null && todayObj.pv != null)
+    ? Math.max(Number(snap.inv_pv_today), Number(todayObj.pv))
+    : (snap.inv_pv_today != null ? Number(snap.inv_pv_today) : (todayObj.pv != null ? Number(todayObj.pv) : null));
+  const pacingBox = $("solcastPacing");
+  if (pacingBox) {
+    if (p50Day != null && p50Day > 0.05 && pvActual != null) {
+      const pct = (pvActual / p50Day) * 100;
+      pacingBox.style.display = "block";
+      $("pacingLabel").innerHTML = `☀️ <b>Today vs Solcast P50:</b> ${fmt(pvActual, 2)} / ${fmt(p50Day, 2)} kWh (${fmt(pct, 0)}%)`;
+      const rng = scToday ? `Range P10–P90: ${fmt(scToday.p10_kwh, 1)}–${fmt(scToday.p90_kwh, 1)} kWh` : "";
+      $("pacingRight").textContent = rng;
+      const fill = $("pacingFill");
+      fill.style.width = `${Math.min(100, Math.max(2, pct)).toFixed(1)}%`;
+      fill.className = "pacing-fill" + (pct >= 100 ? " ahead" : "");
+    } else {
+      pacingBox.style.display = "none";
+    }
+  }
+
+  // Telemetry chips (with live £/hr rate & battery ETA)
+  const chipHtml = [];
+  const impP = snap.cur_imp_p != null ? Number(snap.cur_imp_p) : Number(meta.cur_imp_p ?? 18.46);
+  const expP = snap.cur_exp_p != null ? Number(snap.cur_exp_p) : Number(meta.cur_exp_p ?? 0);
+  if (gridW != null) {
+    if (gridW >= 20) {
+      const gbpHr = (gridW / 1000) * (impP / 100);
+      chipHtml.push(`<span class="chip chip-orange">💷 £${gbpHr.toFixed(2)}/hr (${fmt(impP, 2)}p)</span>`);
+    } else if (gridW <= -20) {
+      const earnHr = (Math.abs(gridW) / 1000) * (expP / 100);
+      chipHtml.push(
+        expP > 0
+          ? `<span class="chip chip-green">💷 Earning £${earnHr.toFixed(2)}/hr (${fmt(expP, 1)}p)</span>`
+          : `<span class="chip chip-green">⚡ Exporting (0p)</span>`
+      );
+    } else {
+      chipHtml.push(`<span class="chip chip-green">🌿 Self-powered (£0.00/hr)</span>`);
+    }
+  }
+  if (batEtaChip) chipHtml.push(`<span class="chip chip-cyan">${esc(batEtaChip)}</span>`);
+  if (snap.bat_v != null) chipHtml.push(`<span class="chip">🔋 Pack ${fmt(snap.bat_v, 1)}V (${fmt(snap.bat_v / 16, 2)}V/cell)</span>`);
+  if (snap.bat_t != null) chipHtml.push(`<span class="chip">🌡️ Bat ${fmt(snap.bat_t, 0)}°C</span>`);
+  if (snap.dc_t != null) chipHtml.push(`<span class="chip">⚡ DC ${fmt(snap.dc_t, 1)}°C / IGBT ${fmt(snap.igbt_t, 1)}°C</span>`);
+  if (snap.pv_ev != null) chipHtml.push(`<span class="chip">☀️ East ${fmt(snap.pv_ev, 0)}V • West ${fmt(snap.pv_wv, 0)}V</span>`);
+  if (meta.pvgis_source) chipHtml.push(`<span class="chip">🛰️ ${esc(meta.pvgis_source)}</span>`);
+  $("liveChips").innerHTML = chipHtml.join("");
 }
 
 function populateDaySelect() {
@@ -868,20 +1005,56 @@ function populateDaySelect() {
   sel.value = SELECTED_DATE;
 }
 
-function renderDailyTab() {
+function renderDailyKPIsAndCurve(silentUpdate = false) {
   const days = HIST.daily || [];
   const row = days.find((r) => r.d === SELECTED_DATE) || days[days.length - 1];
   if (!row) return;
   const hideLoad = !!(HIST.meta && HIST.meta.hide_live_load);
 
-  $("dPV").textContent = fmt(row.pv, 2, " kWh");
-  $("dPVSub").textContent = row.e != null ? `E ${fmt(row.e, 2)} / W ${fmt(row.w, 2)} (${fmt(row.ep, 0)}% E)` : `Peak ${fmt(row.pkpv, 0)} W`;
+  // Reconcile Today's KPI cards with live inverter hardware counters so Flow & KPIs match!
+  const isLiveToday = !!(LIVE && LIVE.date === row.d && LIVE.now);
+  const snap = isLiveToday ? LIVE.now : null;
 
-  $("dLoad").textContent = hideLoad ? "Hidden" : fmt(row.ld, 2, " kWh");
-  $("dLoadSub").textContent = hideLoad ? "Privacy mode" : `Peak ${fmt(row.pkld, 0)} W • 16–19h: ${fmt(row.pk16, 2)} kWh`;
+  let pvVal = row.pv;
+  let ldVal = row.ld;
+  let impVal = row.imp;
+  let expVal = row.exp;
+  let syncedLive = false;
 
-  $("dGrid").textContent = fmt(row.imp, 2, " kWh");
-  $("dGridSub").textContent = `Exp ${fmt(row.exp, 2)} kWh${row.m_imp != null ? ` • DCC ${fmt(row.m_imp, 2)}` : ""}`;
+  if (snap) {
+    if (snap.inv_pv_today != null && (pvVal == null || snap.inv_pv_today >= pvVal)) {
+      pvVal = snap.inv_pv_today; syncedLive = true;
+    }
+    if (!hideLoad && snap.inv_load != null && (ldVal == null || snap.inv_load >= ldVal)) {
+      ldVal = snap.inv_load; syncedLive = true;
+    }
+    if (snap.inv_imp_today != null && (impVal == null || snap.inv_imp_today >= impVal)) {
+      impVal = snap.inv_imp_today; syncedLive = true;
+    }
+    if (snap.inv_exp_today != null && (expVal == null || snap.inv_exp_today >= expVal)) {
+      expVal = snap.inv_exp_today; syncedLive = true;
+    }
+  }
+
+  const ssPct = (ldVal != null && ldVal > 0.05 && impVal != null)
+    ? Math.max(0, Math.min(100, ((ldVal - impVal) / ldVal) * 100))
+    : row.ss;
+  const scPct = (pvVal != null && pvVal > 0.05 && expVal != null)
+    ? Math.max(0, Math.min(100, ((pvVal - expVal) / pvVal) * 100))
+    : row.sc;
+
+  $("dPV").textContent = fmt(pvVal, 2, " kWh");
+  const scTxt = scPct != null ? ` • Self-use ${fmt(scPct, 0)}%` : "";
+  $("dPVSub").textContent = row.e != null
+    ? `E ${fmt(row.e, 2)} / W ${fmt(row.w, 2)} (${fmt(row.ep, 0)}% E)${scTxt}`
+    : `Peak ${fmt(row.pkpv, 0)} W${scTxt}`;
+
+  $("dLoad").textContent = hideLoad ? "Hidden" : fmt(ldVal, 2, " kWh");
+  const ssTxt = ssPct != null ? `Self-suff ${fmt(ssPct, 0)}%` : `Peak ${fmt(row.pkld, 0)} W`;
+  $("dLoadSub").textContent = hideLoad ? "Privacy mode" : `${ssTxt} • 16–19h: ${fmt(row.pk16, 2)} kWh`;
+
+  $("dGrid").textContent = fmt(impVal, 2, " kWh");
+  $("dGridSub").textContent = `Exp ${fmt(expVal, 2)} kWh${row.m_imp != null ? ` • DCC ${fmt(row.m_imp, 2)}` : ""}`;
 
   $("dBat").textContent = `${fmt(row.smin, 0)}%–${fmt(row.smax, 0)}%`;
   $("dBatSub").textContent = `Chg ${fmt(row.bc, 2)} / Dis ${fmt(row.bd, 2)} kWh (End ${fmt(row.send, 0)}%)`;
@@ -890,7 +1063,7 @@ function renderDailyTab() {
   $("dNetSub").textContent = `Gross PV ${fmtGBP(row.grs)}${row.co2 != null ? " • " + fmt(row.co2, 2) + " kg CO₂" : ""}`;
 
   const wBits = [];
-  if (row.pt) wBits.push(`Partial day (to ${row.lt})`);
+  if (row.pt) wBits.push(syncedLive ? `Live counter (curve to ${row.lt})` : `Partial day (to ${row.lt})`);
   if (row.cld != null) wBits.push(`☁️ ${fmt(row.cld, 0)}% cloud`);
   if (row.sun != null) wBits.push(`☀️ ${fmt(row.sun, 1)}h sun`);
   if (row.tmax != null) wBits.push(`🌡️ ${fmt(row.tmin, 1)}–${fmt(row.tmax, 1)}°C`);
@@ -901,6 +1074,24 @@ function renderDailyTab() {
   const curve = (HIST.intraday && HIST.intraday[row.d]) || null;
   $("dailyChartTitle").textContent = `Intraday Power & Battery SOC — ${row.d}`;
   if (curve && curve.t && curve.t.length) {
+    $("dailyChartBox").style.display = "block";
+    $("dailyNoCurve").style.display = "none";
+
+    // In-place zero-flicker update if the Daily chart already exists for Today
+    if (silentUpdate && CHARTS["chartDailyPower"]) {
+      const ch = CHARTS["chartDailyPower"];
+      ch.data.labels = curve.t;
+      ch.data.datasets.forEach((ds) => {
+        if (ds.label === "PV East (W)") ds.data = curve.e;
+        else if (ds.label === "PV West (W)") ds.data = curve.w;
+        else if (ds.label === "House Load (W)") ds.data = curve.l;
+        else if (ds.label === "Grid (W)") ds.data = curve.g;
+        else if (ds.label === "Battery SOC (%)") ds.data = curve.s;
+      });
+      ch.update("none");
+      return;
+    }
+
     const datasets = [
       { label: "PV East (W)", data: curve.e, borderColor: cssVar("--amber"), backgroundColor: "rgba(245, 158, 11, 0.35)", fill: true, stack: "pv", pointRadius: 0, tension: 0.25, yAxisID: "y" },
       { label: "PV West (W)", data: curve.w, borderColor: cssVar("--orange"), backgroundColor: "rgba(251, 146, 60, 0.35)", fill: true, stack: "pv", pointRadius: 0, tension: 0.25, yAxisID: "y" },
@@ -927,12 +1118,17 @@ function renderDailyTab() {
         },
       },
     });
+  } else {
+    if (CHARTS["chartDailyPower"]) { CHARTS["chartDailyPower"].destroy(); delete CHARTS["chartDailyPower"]; }
+    $("dailyChartBox").style.display = "none";
+    $("dailyNoCurve").style.display = "block";
   }
+}
 
-  // Solcast 48h chart
+function renderDailyTab() {
+  renderDailyKPIsAndCurve(false);
   renderSolcastChart();
-  // Daily Agile chart
-  renderDailyAgileChart(row.d);
+  renderDailyAgileChart(SELECTED_DATE);
 }
 
 function renderSolcastChart() {
@@ -1064,9 +1260,11 @@ function renderWeeklyTab() {
   $("wPV").textContent = fmt(pv, 1, " kWh");
   $("wPVSub").textContent = `Avg ${fmt(pv / sub.length, 2)}/d • E ${fmt(pvE, 1)} / W ${fmt(pvW, 1)}`;
   $("wLoad").textContent = fmt(ld, 1, " kWh");
-  $("wLoadSub").textContent = `Avg ${fmt(ld / sub.length, 1)} kWh/day`;
+  const wSS = ld > 0.05 ? Math.max(0, Math.min(100, ((ld - imp) / ld) * 100)) : null;
+  const wSC = pv > 0.05 ? Math.max(0, Math.min(100, ((pv - exp) / pv) * 100)) : null;
+  $("wLoadSub").textContent = `Avg ${fmt(ld / sub.length, 1)}/d${wSS != null ? ` • Self-suff ${fmt(wSS, 0)}%` : ""}`;
   $("wImp").textContent = fmt(imp, 1, " kWh");
-  $("wImpSub").textContent = `Export ${fmt(exp, 2)} kWh`;
+  $("wImpSub").textContent = `Exp ${fmt(exp, 2)} kWh${wSC != null ? ` • Self-use ${fmt(wSC, 0)}%` : ""}`;
   $("wNet").textContent = fmtGBP(net);
   $("wNetSub").textContent = `Gross PV value ${fmtGBP(grs)}`;
   $("wPeak").textContent = fmt(pk16, 1, " kWh");
@@ -1113,13 +1311,15 @@ function renderWeeklyTab() {
     },
   });
 
-  let html = `<thead><tr><th>Date</th><th>PV</th><th>East</th><th>West</th><th>Load</th><th>Import</th><th>SOC</th><th>16–19h</th><th>Solcast P50</th><th>Net £</th><th>Cloud</th></tr></thead><tbody>`;
+  let html = `<thead><tr><th>Date</th><th>PV</th><th>East</th><th>West</th><th>Load</th><th>Import</th><th>Self-Suff</th><th>SOC</th><th>16–19h</th><th>Solcast P50</th><th>Net £</th><th>Cloud</th></tr></thead><tbody>`;
   sub.slice().reverse().forEach((r) => {
+    const rSS = r.ss != null ? r.ss : (r.ld > 0.05 && r.imp != null ? Math.max(0, Math.min(100, ((r.ld - r.imp) / r.ld) * 100)) : null);
     html += `<tr>
       <td><b>${esc(r.d)}</b>${r.pt ? ' <span class="muted small">(pt)</span>' : ""}</td>
       <td class="c-amber"><b>${fmt(r.pv, 2)}</b></td>
       <td>${fmt(r.e, 2)}</td><td>${fmt(r.w, 2)}</td>
       <td>${fmt(r.ld, 2)}</td><td>${fmt(r.imp, 2)}</td>
+      <td class="c-cyan">${rSS != null ? fmt(rSS, 0) + "%" : "—"}</td>
       <td>${fmt(r.smin, 0)}–${fmt(r.smax, 0)}%</td>
       <td>${fmt(r.pk16, 2)}</td>
       <td>${r.p50 != null ? fmt(r.p50, 2) : "—"}</td>
@@ -1212,11 +1412,13 @@ function renderMonthlyTab() {
     },
   });
 
-  let html = `<thead><tr><th>Month</th><th>Days</th><th>Actual PV</th><th>PVGIS Target</th><th>Pro-Rata %</th><th>East / West</th><th>Load</th><th>Import</th><th>Net £</th><th>CO₂ kg</th></tr></thead><tbody>`;
+  let html = `<thead><tr><th>Month</th><th>Days</th><th>Actual PV</th><th>PVGIS Target</th><th>Pro-Rata %</th><th>East / West</th><th>Load</th><th>Import</th><th>Self-Suff</th><th>Self-Use</th><th>Net £</th><th>CO₂ kg</th></tr></thead><tbody>`;
   ymKeys.forEach((k) => {
     const r = byYM[k];
     const tg = pvg.find((p) => p.m_num === r.mNum);
     const prPct = tg ? (r.pv / (tg.day * r.days)) * 100 : null;
+    const mSS = r.ld > 0.05 ? Math.max(0, Math.min(100, ((r.ld - r.imp) / r.ld) * 100)) : null;
+    const mSC = r.pv > 0.05 ? Math.max(0, Math.min(100, ((r.pv - r.exp) / r.pv) * 100)) : null;
     html += `<tr>
       <td><b>${r.ym}</b></td><td>${r.days}</td>
       <td class="c-amber"><b>${fmt(r.pv, 1)}</b></td>
@@ -1224,6 +1426,8 @@ function renderMonthlyTab() {
       <td class="${prPct >= 95 ? "c-green" : "c-amber"}">${prPct != null ? fmt(prPct, 0) + "%" : "—"}</td>
       <td>${fmt(r.e, 1)} / ${fmt(r.w, 1)}</td>
       <td>${fmt(r.ld, 1)}</td><td>${fmt(r.imp, 1)}</td>
+      <td class="c-cyan">${mSS != null ? fmt(mSS, 0) + "%" : "—"}</td>
+      <td class="c-green">${mSC != null ? fmt(mSC, 0) + "%" : "—"}</td>
       <td class="${r.net >= 0 ? "c-green" : "c-red"}"><b>${fmtGBP(r.net)}</b></td>
       <td>${fmt(r.co2, 2)}</td>
     </tr>`;
@@ -1245,8 +1449,13 @@ function renderYearlyTab() {
   const totCO2 = days.reduce((a, r) => a + (r.co2 || 0), 0);
   const recPct = Math.max(0, (totNet / sysCost) * 100);
 
+  const totLd = days.reduce((a, r) => a + (r.ld || 0), 0);
+  const totImp = days.reduce((a, r) => a + (r.imp || 0), 0);
+  const totExp = days.reduce((a, r) => a + (r.exp || 0), 0);
+  const ySS = totLd > 0.05 ? Math.max(0, Math.min(100, ((totLd - totImp) / totLd) * 100)) : null;
+  const ySC = totPV > 0.05 ? Math.max(0, Math.min(100, ((totPV - totExp) / totPV) * 100)) : null;
   $("yPV").textContent = `${fmt(totPV, 1)} kWh`;
-  $("yDays").textContent = `${days.length} days logged since ${days[0] ? days[0].d : "—"}`;
+  $("yDays").textContent = `${days.length}d since ${days[0] ? days[0].d : "—"}${ySS != null ? ` • ${fmt(ySS, 0)}% suff / ${fmt(ySC, 0)}% self-use` : ""}`;
   $("yNet").textContent = fmtGBP(totNet);
   $("yGross").textContent = `Gross PV value ${fmtGBP(totGrs)}`;
   $("yCO2").textContent = `${fmt(totCO2, 1)} kg`;
@@ -1493,18 +1702,29 @@ function renderHealthTab() {
     $("smContent").innerHTML = `<div class="alert-box alert-info">📡 <b>Hildebrand Bright enabled &amp; waiting for DCC readings.</b> As soon as your SMETS2 verification completes in the Bright app, this table will automatically populate with official half-hourly Import, Export, CT Clamp Drift %, and Gas kWh back to Dec 16.</div>`;
   } else {
     const dayMap = Object.fromEntries((HIST.daily || []).map((r) => [r.d, r]));
-    const drifts = sm.map((r) => dayMap[r.d] && dayMap[r.d].ct_drift).filter((v) => v != null);
-    const avgDrift = drifts.length ? drifts.reduce((a, b) => a + b, 0) / drifts.length : null;
-    $("smBadge").textContent = `${sm.length} days synced${avgDrift != null ? ` • Avg CT Drift ${avgDrift >= 0 ? "+" : ""}${fmt(avgDrift, 1)}%` : ""}`;
-    $("smContent").innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Sunsynk Imp</th><th>DCC Meter Imp</th><th>CT Drift %</th><th>DCC Export</th><th>Gas kWh</th><th>Slots</th></tr></thead><tbody>` +
+    const avgOf = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+    const avgDrift = avgOf(sm.map((r) => dayMap[r.d] && dayMap[r.d].ct_drift).filter((v) => v != null));
+    const avgDay = avgOf(sm.map((r) => dayMap[r.d] && dayMap[r.d].ct_day).filter((v) => v != null));
+    const avgNight = avgOf(sm.map((r) => dayMap[r.d] && dayMap[r.d].ct_night).filter((v) => v != null));
+    const fmtSign = (v) => v != null ? `${v >= 0 ? "+" : ""}${fmt(v, 1)}%` : "—";
+    let bTxt = `${sm.length} days synced`;
+    if (avgDrift != null) bTxt += ` • CT Drift ${fmtSign(avgDrift)}`;
+    if (avgDay != null && avgNight != null) bTxt += ` (Day ${fmtSign(avgDay)} / Night ${fmtSign(avgNight)})`;
+    $("smBadge").textContent = bTxt;
+    $("smContent").innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Sunsynk Imp</th><th>DCC Meter Imp</th><th>CT Drift</th><th>Day (08–20)</th><th>Night (20–08)</th><th>DCC Export</th><th>Gas kWh</th><th>Slots</th></tr></thead><tbody>` +
       sm.slice().reverse().slice(0, 30).map((r) => {
         const dRow = dayMap[r.d];
         const drift = dRow ? dRow.ct_drift : null;
+        const dDay = dRow ? dRow.ct_day : null;
+        const dNight = dRow ? dRow.ct_night : null;
+        const cls = (v) => v == null ? "muted" : (Math.abs(v) > 5 ? "c-amber" : "c-green");
         return `<tr>
           <td><b>${esc(r.d)}</b></td>
           <td>${dRow ? fmt(dRow.imp, 2) : "—"}</td>
           <td class="c-accent"><b>${fmt(r.imp, 2)}</b></td>
-          <td class="${Math.abs(drift || 0) > 5 ? "c-amber" : "c-green"}">${drift != null ? (drift >= 0 ? "+" : "") + fmt(drift, 1) + "%" : "—"}</td>
+          <td class="${cls(drift)}"><b>${fmtSign(drift)}</b></td>
+          <td class="${cls(dDay)}">${fmtSign(dDay)}</td>
+          <td class="${cls(dNight)}">${fmtSign(dNight)}</td>
           <td>${fmt(r.exp, 3)}</td>
           <td>${fmt(r.gas, 1)}</td>
           <td>${r.slots ?? "—"}</td>
@@ -1542,7 +1762,7 @@ $("btnToday").addEventListener("click", () => {
   if (days.length) { SELECTED_DATE = days[days.length - 1]; $("daySelect").value = SELECTED_DATE; renderDailyTab(); }
 });
 $("weekSelect").addEventListener("change", renderWeeklyTab);
-$("btnRefresh").addEventListener("click", fetchGistData);
+$("btnRefresh").addEventListener("click", () => fetchGistData("full"));
 $("btnTheme").addEventListener("click", () => {
   const cur = document.documentElement.getAttribute("data-theme");
   const nxt = cur === "dark" ? "light" : "dark";
@@ -1554,14 +1774,14 @@ $("btnTheme").addEventListener("click", () => {
 const savedTheme = localStorage.getItem("sunsynk_theme");
 if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
 
-fetchGistData();
+fetchGistData("full");
 setInterval(() => {
-  if (!document.hidden) fetchGistData();
+  if (!document.hidden) fetchGistData("live");
 }, AUTO_REFRESH_MS);
 setInterval(updateLiveFreshnessBadge, 10000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && (Date.now() - LAST_FETCH_MS) > 20000) {
-    fetchGistData();
+    fetchGistData("live");
   }
 });
 if ("serviceWorker" in navigator) {
