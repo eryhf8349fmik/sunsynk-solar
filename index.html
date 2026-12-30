@@ -301,11 +301,12 @@
           <g transform="translate(10, 125)">
             <rect id="ndBat" class="flow-node" x="0" y="0" width="192" height="120" rx="16" />
             <text class="flow-label" x="96" y="23" text-anchor="middle">🔋 BATTERY</text>
-            <!-- Dynamic mini battery SOC bar -->
-            <rect x="26" y="33" width="140" height="12" rx="6" fill="var(--card2)" stroke="var(--border)" stroke-width="1" />
-            <rect id="batSocBar" x="27" y="34" width="0" height="10" rx="5" fill="var(--green)" />
-            <text id="liveBat" class="flow-val" x="96" y="72" text-anchor="middle" fill="var(--green)">—%</text>
-            <text id="liveBatSub" class="flow-sub" x="96" y="92" text-anchor="middle">Idle</text>
+            <!-- Dynamic mini battery SOC bar + compact % readout -->
+            <rect x="20" y="33" width="112" height="11" rx="5.5" fill="var(--card2)" stroke="var(--border)" stroke-width="1" />
+            <rect id="batSocBar" x="21" y="34" width="0" height="9" rx="4.5" fill="var(--green)" />
+            <text id="liveBatPct" class="flow-sub" x="138" y="42.5" text-anchor="start" style="font-weight:700;">—%</text>
+            <text id="liveBat" class="flow-val" x="96" y="72" text-anchor="middle" fill="var(--green)">— W</text>
+            <text id="liveBatSub" class="flow-sub" x="96" y="92" text-anchor="middle">Standby</text>
             <text id="liveBatVolt" class="flow-sub" x="96" y="108" text-anchor="middle">— V • —°C</text>
           </g>
 
@@ -759,31 +760,45 @@ function renderLiveStrip() {
   $("invTempMini").textContent = snap.dc_t != null ? `DC ${fmt(snap.dc_t, 0)}°C` : "Online";
 
   // 3. BATTERY NODE (negative batW = charging -> fwd left; positive batW = discharging -> rev right)
-  $("liveBat").textContent = soc != null ? `${Math.round(soc)}%` : "—%";
   const socClamped = soc != null ? Math.max(0, Math.min(100, soc)) : 0;
+  const socColor = socClamped <= 15 ? "var(--red)" : (socClamped <= 30 ? "var(--amber)" : "var(--green)");
   const barEl = $("batSocBar");
   if (barEl) {
-    barEl.setAttribute("width", (socClamped * 1.38).toFixed(1));
-    barEl.setAttribute("fill", socClamped <= 15 ? "var(--red)" : (socClamped <= 30 ? "var(--amber)" : "var(--green)"));
+    barEl.setAttribute("width", (socClamped * 1.10).toFixed(1));
+    barEl.setAttribute("fill", socColor);
   }
-  let batTxt = "Idle";
+  const pctEl = $("liveBatPct");
+  if (pctEl) {
+    pctEl.textContent = soc != null ? `${Math.round(soc)}%` : "—%";
+    pctEl.setAttribute("fill", soc != null ? socColor : "var(--muted)");
+  }
+  let batTxt = "Standby";
   let batDir = null;
   let batCol = "--green";
   if (batW != null) {
+    const absBatW = Math.abs(Math.round(batW));
+    $("liveBat").textContent = `${absBatW.toLocaleString()} W`;
     if (batW <= -20) {
-      batTxt = `Charging ${Math.abs(Math.round(batW)).toLocaleString()} W`;
+      batTxt = "Charging";
       batDir = "fwd";
       batCol = "--green";
+      $("liveBat").setAttribute("fill", "var(--green)");
       setNodeHighlight("ndBat", "active-green");
     } else if (batW >= 20) {
-      batTxt = `Discharging ${Math.round(batW).toLocaleString()} W`;
+      batTxt = "Discharging";
       batDir = "rev";
       batCol = "--cyan";
+      $("liveBat").setAttribute("fill", "var(--cyan)");
       setNodeHighlight("ndBat", "active-accent");
     } else {
-      batTxt = `Standby (${Math.round(batW)} W)`;
+      batTxt = "Standby";
+      $("liveBat").setAttribute("fill", "var(--muted)");
       setNodeHighlight("ndBat", null);
     }
+  } else {
+    $("liveBat").textContent = "— W";
+    $("liveBat").setAttribute("fill", "var(--muted)");
+    setNodeHighlight("ndBat", null);
   }
   $("liveBatSub").textContent = batTxt;
   $("liveBatVolt").textContent = `${snap.bat_v != null ? fmt(snap.bat_v, 1) + " V" : "— V"} • ${snap.bat_t != null ? fmt(snap.bat_t, 0) + "°C" : "—°C"}`;
