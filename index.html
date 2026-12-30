@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sunsynk Solar Dashboard — Live</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root[data-theme="dark"] {
+    --bg: #0b1120;
+    --card: #111a2e;
+    --card2: #16223a;
+    --border: #1f3050;
+    --text: #e8eef9;
+    --muted: #8fa3c4;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --orange: #fb923c;
+    --red: #ef4444;
+    --purple: #a78bfa;
+    --cyan: #06b6d4;
+    --grid: rgba(148, 163, 184, 0.12);
+    --pill-bg: rgba(56, 189, 248, 0.12);
+  }
+  :root[data-theme="light"] {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --card2: #f8fafc;
+    --border: #dbe3ee;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #0284c7;
+    --green: #16a34a;
+    --amber: #d97706;
+    --orange: #ea580c;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --cyan: #0891b2;
+    --grid: rgba(15, 23, 42, 0.08);
+    --pill-bg: rgba(2, 132, 199, 0.1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 14px 14px 48px; }
+
+  /* Header */
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 1.25rem; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 0.78rem; color: var(--muted); }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .dot.pulse { animation: pulse 2s infinite; }
+  .dot.stale { background: var(--amber); animation: none; }
+  .dot.err { background: var(--red); animation: none; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+    70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  }
+
+  button, select {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 11px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #071324; border-color: var(--accent); }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab {
+    white-space: nowrap; padding: 8px 14px; border-radius: 10px; font-size: 0.84rem;
+    font-weight: 600; background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; transition: 0.15s;
+  }
+  .tab.active { background: var(--accent); color: #071324; border-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards & Grids */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 980px) { .grid-5 { grid-template-columns: repeat(2, 1fr); } .grid-4 { grid-template-columns: repeat(2, 1fr); } .grid-3 { grid-template-columns: 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .grid-5, .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 15px;
+  }
+  .card-title {
+    font-size: 0.88rem; font-weight: 700; margin: 0 0 10px; display: flex;
+    align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 1.45rem; font-weight: 800; margin-top: 2px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-orange { color: var(--orange); }
+  .c-red { color: var(--red); }
+  .c-accent { color: var(--accent); }
+  .c-purple { color: var(--purple); }
+  .c-cyan { color: var(--cyan); }
+
+  /* Live Strip */
+  .live-banner {
+    background: linear-gradient(135deg, var(--card) 0%, var(--card2) 100%);
+    border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .live-top {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    font-size: 0.74rem; padding: 4px 9px; border-radius: 7px;
+    background: var(--pill-bg); border: 1px solid var(--border); color: var(--text);
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 8px; margin-bottom: 12px;
+  }
+  .toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  /* Chart Box */
+  .chart-wrap { position: relative; height: 300px; width: 100%; }
+  .chart-wrap.tall { height: 340px; }
+  .chart-wrap.short { height: 240px; }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 700; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
+  /* Progress bar */
+  .prog-track { height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); border-radius: 999px; transition: width 0.4s; }
+
+  /* Alerts / Notices */
+  .alert-box {
+    padding: 10px 13px; border-radius: 10px; border: 1px solid var(--border);
+    margin-bottom: 8px; font-size: 0.83rem;
+  }
+  .alert-ok { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); }
+  .alert-warn { border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.1); }
+  .alert-info { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.1); }
+
+  /* Scenario buttons */
+  .scen-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .scen-btn.active { background: var(--green); color: #071324; border-color: var(--green); }
+
+  .banner-setup {
+    background: rgba(245, 158, 11, 0.14); border: 1px solid var(--amber);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; font-size: 0.86rem;
+  }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.76rem; }
+  code { background: var(--bg); padding: 2px 5px; border-radius: 4px; font-size: 0.8em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div>
+        <h1>☀️ Sunsynk Solar Dashboard</h1>
+        <div class="sub" id="sysSub">9.30 kWp East/West • 10.64 kWh Battery • 8 kW Sunsynk • Stoke-on-Trent</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge" id="liveBadge"><span class="dot" id="liveDot"></span><span id="liveStatusText">Loading...</span></span>
+      <button id="btnRefresh" title="Refresh data now">🔄 Refresh</button>
+      <button id="btnTheme" title="Toggle Dark/Light Theme">🌓 Theme</button>
+    </div>
+  </header>
+
+  <div id="setupBanner" class="banner-setup" style="display:none;"></div>
+
+  <nav class="tabs" id="tabBar">
+    <div class="tab active" data-tab="daily">⚡ Live &amp; Daily</div>
+    <div class="tab" data-tab="weekly">📅 Weekly</div>
+    <div class="tab" data-tab="monthly">📆 Monthly</div>
+    <div class="tab" data-tab="yearly">📈 Yearly &amp; ROI</div>
+    <div class="tab" data-tab="advisor">🔋 Charge Advisor &amp; Agile</div>
+    <div class="tab" data-tab="health">🩺 Health &amp; Smart Meter</div>
+  </nav>
+
+  <!-- ==================== TAB 1: LIVE & DAILY ==================== -->
+  <section class="panel active" id="panel-daily">
+    <div class="live-banner">
+      <div class="live-top">
+        <div style="font-weight:700;font-size:0.92rem;">⚡ Live Inverter Power Flow</div>
+        <div class="small muted" id="liveMeta">Waiting for live.json...</div>
+      </div>
+      <div class="grid-4" style="margin-bottom:0;">
+        <div class="card" style="background:var(--bg);">
+          <div class="kpi-label">Solar PV Now</div>
+          <div class="kpi-val c-amber" id="livePV">—</div>
+          <div class="kpi-sub" id="livePVSplit">E — / W —</div>
+        </div>
+        <div class="card" style="background:var(--bg);">
+          <div class="kpi-label">House Load Now</div>
+          <div class="kpi-val c-accent" id="liveLoad">—</div>
+          <div class="kpi-sub" id="liveLoadToday">Today: —</div>
+        </div>
+        <div class="card" style="background:var(--bg);">
+          <div class="kpi-label">Battery</div>
+          <div class="kpi-val c-green" id="liveBat">—</div>
+          <div class="kpi-sub" id="liveBatSub">SOC —% • — V</div>
+        </div>
+        <div class="card" style="background:var(--bg);">
+          <div class="kpi-label">Grid Flow</div>
+          <div class="kpi-val" id="liveGrid">—</div>
+          <div class="kpi-sub" id="liveGridSub">— V • — Hz</div>
+        </div>
+      </div>
+      <div class="chips" id="liveChips"></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button id="btnPrevDay">◀ Prev</button>
+        <select id="daySelect"></select>
+        <button id="btnNextDay">Next ▶</button>
+        <button id="btnToday" class="primary">Today</button>
+      </div>
+      <div class="small muted" id="dayWeatherBar"></div>
+    </div>
+
+    <div class="grid-5">
+      <div class="card"><div class="kpi-label">Solar PV</div><div class="kpi-val c-amber" id="dPV">—</div><div class="kpi-sub" id="dPVSub">—</div></div>
+      <div class="card"><div class="kpi-label">House Load</div><div class="kpi-val c-accent" id="dLoad">—</div><div class="kpi-sub" id="dLoadSub">—</div></div>
+      <div class="card"><div class="kpi-label">Grid Import / Exp</div><div class="kpi-val c-orange" id="dGrid">—</div><div class="kpi-sub" id="dGridSub">—</div></div>
+      <div class="card"><div class="kpi-label">Battery SOC</div><div class="kpi-val c-green" id="dBat">—</div><div class="kpi-sub" id="dBatSub">—</div></div>
+      <div class="card"><div class="kpi-label">Net Saving</div><div class="kpi-val c-purple" id="dNet">—</div><div class="kpi-sub" id="dNetSub">—</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">
+        <span id="dailyChartTitle">Intraday Power &amp; Battery SOC</span>
+        <span class="small muted" id="dailyChartNote">East + West PV, Load, Grid &amp; SOC %</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chartDailyPower"></canvas></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>🌤️ Solcast Forecast (48h East/West + P10–P90)</span>
+          <span class="small muted" id="solcastTotals">—</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chartSolcast"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>⚡ Octopus Agile Rates (p/kWh)</span>
+          <span class="small muted" id="agileBadge">—</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chartDailyAgile"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: WEEKLY ==================== -->
+  <section class="panel" id="panel-weekly">
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <label class="small muted" for="weekSelect">View:</label>
+        <select id="weekSelect"></select>
+      </div>
+      <div class="small muted" id="weekRangeText"></div>
+    </div>
+
+    <div class="grid-5">
+      <div class="card"><div class="kpi-label">Period PV</div><div class="kpi-val c-amber" id="wPV">—</div><div class="kpi-sub" id="wPVSub">—</div></div>
+      <div class="card"><div class="kpi-label">Period Load</div><div class="kpi-val c-accent" id="wLoad">—</div><div class="kpi-sub" id="wLoadSub">—</div></div>
+      <div class="card"><div class="kpi-label">Grid Import</div><div class="kpi-val c-orange" id="wImp">—</div><div class="kpi-sub" id="wImpSub">—</div></div>
+      <div class="card"><div class="kpi-label">Net Savings</div><div class="kpi-val c-green" id="wNet">—</div><div class="kpi-sub" id="wNetSub">—</div></div>
+      <div class="card"><div class="kpi-label">Peak 16–19 &amp; CO₂</div><div class="kpi-val c-purple" id="wPeak">—</div><div class="kpi-sub" id="wCO2">—</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span>Daily Solar PV, House Load &amp; Grid Import (kWh)</span></div>
+        <div class="chart-wrap"><canvas id="chartWeekBars"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Daily East vs West Split &amp; Solcast P50 (kWh)</span></div>
+        <div class="chart-wrap"><canvas id="chartWeekEW"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Daily Breakdown Table</span></div>
+      <div class="tbl-wrap"><table id="tblWeekly"></table></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: MONTHLY ==================== -->
+  <section class="panel" id="panel-monthly">
+    <div class="grid-4">
+      <div class="card"><div class="kpi-label">PVGIS Annual Target</div><div class="kpi-val c-amber" id="mPvgisAnnual">—</div><div class="kpi-sub" id="mPvgisSource">—</div></div>
+      <div class="card"><div class="kpi-label">Current Month PV</div><div class="kpi-val c-green" id="mCurPV">—</div><div class="kpi-sub" id="mCurPace">—</div></div>
+      <div class="card"><div class="kpi-label">East / West Annual</div><div class="kpi-val c-accent" id="mEWAnnual">—</div><div class="kpi-sub">PVGIS modeled split</div></div>
+      <div class="card"><div class="kpi-label">Peak Summer Month</div><div class="kpi-val c-purple" id="mBestMonth">—</div><div class="kpi-sub" id="mBestMonthSub">—</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span>Actual Monthly PV vs PVGIS Target (kWh)</span></div>
+        <div class="chart-wrap"><canvas id="chartMonthTarget"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>12-Month PVGIS East vs West Curve (kWh)</span></div>
+        <div class="chart-wrap"><canvas id="chartMonthEW"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Monthly Performance Ledger</span></div>
+      <div class="tbl-wrap"><table id="tblMonthly"></table></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: YEARLY & ROI ==================== -->
+  <section class="panel" id="panel-yearly">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">
+        <span>💷 System Payback &amp; Lifetime Progress</span>
+        <span class="small muted" id="pbHeadline">—</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="pbBar" style="width:0%;"></div></div>
+      <div class="grid-4" style="margin-top:10px;margin-bottom:0;">
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">Cumulative Solar PV</div><div class="kpi-val c-amber" id="yPV">—</div><div class="kpi-sub" id="yDays">—</div></div>
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">Logged Net Savings</div><div class="kpi-val c-green" id="yNet">—</div><div class="kpi-sub" id="yGross">—</div></div>
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">Total CO₂ Saved</div><div class="kpi-val c-cyan" id="yCO2">—</div><div class="kpi-sub">Regional ST4 intensity</div></div>
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">Recovered of Cost</div><div class="kpi-val c-purple" id="yRecPct">—</div><div class="kpi-sub" id="yCostSub">—</div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span>Actual Logged Tariff Replay (ΔSOC-Adjusted, £/30d)</span></div>
+        <div class="chart-wrap"><canvas id="chartTariffSim"></canvas></div>
+        <div class="tbl-wrap" style="margin-top:10px;"><table id="tblTariffSim"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>12-Month Solar-Geometry Projection (Net Annual £)</span></div>
+        <div class="chart-wrap"><canvas id="chartAnnualProj"></canvas></div>
+        <div class="tbl-wrap" style="margin-top:10px;"><table id="tblAnnualProj"></table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🎯 Interactive Post-March 2027 Payback Simulator</span>
+        <span class="small muted">vs 24.5p Fixed No-Solar Baseline</span>
+      </div>
+      <div class="scen-btns" id="scenBtns"></div>
+      <div class="grid-4" style="margin-bottom:0;">
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">Projected Net Bill/Yr</div><div class="kpi-val c-accent" id="scBill">—</div><div class="kpi-sub" id="scWinSum">—</div></div>
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">Est. Annual Saving</div><div class="kpi-val c-green" id="scSave">—</div><div class="kpi-sub" id="scExp">—</div></div>
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">Simple Payback</div><div class="kpi-val c-amber" id="scSimple">—</div><div class="kpi-sub" id="scInfl">With 4% energy inflation: —</div></div>
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">20-Year Net Profit</div><div class="kpi-val c-purple" id="sc20Yr">—</div><div class="kpi-sub">After recovering install cost</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: CHARGE ADVISOR & AGILE ==================== -->
+  <section class="panel" id="panel-advisor">
+    <div id="advisorHero"></div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">
+        <span>⚡ Multi-Day Octopus Agile Rate Timeline (p/kWh)</span>
+        <span class="small muted">Green ≤ 0p (Plunge) • Cyan ≤ 5p • Red 16:00–19:00 Peak</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartAgileMulti"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Phase 2 Overnight Charge Advisor Log</span></div>
+      <div class="tbl-wrap"><table id="tblAdvisor"></table></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: HEALTH & SMART METER ==================== -->
+  <section class="panel" id="panel-health">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title"><span>🩺 System Health &amp; 7-Day Anomaly Check</span></div>
+      <div id="healthFlags"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span>Battery Pack Voltage (V) &amp; Grid Voltage (V)</span></div>
+        <div class="chart-wrap"><canvas id="chartVoltages"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Inverter DC / IGBT &amp; Battery Temperatures (°C)</span></div>
+        <div class="chart-wrap"><canvas id="chartTemps"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">
+        <span>📡 Hildebrand Bright (DCC) Smart Meter Reconciliation</span>
+        <span class="small muted" id="smBadge">—</span>
+      </div>
+      <div id="smContent"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Recent Inverter Telemetry Snapshots</span></div>
+      <div class="tbl-wrap"><table id="tblSnaps"></table></div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ============================================================================
+// CONFIGURATION — Paste your GitHub username & Secret Gist ID below
+// (Or let sunsynk_logger.py auto-generate index_configured.html from config.json)
+// ============================================================================
+const GITHUB_USER = "eryhf8349fmik";
+const GIST_ID     = "d376296c5fe99d7ca92853d4a39b089c";
+const AUTO_REFRESH_MS = 5 * 60 * 1000; // Auto-refresh every 5 minutes
+
+// Allow URL override: ?gist=xxxx&user=yyyy
+const urlParams = new URLSearchParams(window.location.search);
+const ACTIVE_GIST = urlParams.get("gist") || GIST_ID;
+const ACTIVE_USER = urlParams.get("user") || GITHUB_USER;
+
+let HIST = null;
+let LIVE = null;
+let CHARTS = {};
+let SELECTED_DATE = null;
+let SELECTED_SCEN_IDX = 0;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (v, dp = 2, suffix = "") => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(dp) + suffix;
+const fmtGBP = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : (Number(v) < 0 ? "-£" + Math.abs(Number(v)).toFixed(2) : "£" + Number(v).toFixed(2));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function makeChart(id, config) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); }
+  const ctx = $(id).getContext("2d");
+  CHARTS[id] = new Chart(ctx, config);
+  return CHARTS[id];
+}
+
+// ============================================================================
+// DATA FETCHING (GitHub Gist API with raw CDN fallback — zero stale cache!)
+// ============================================================================
+async function fetchGistData() {
+  if (!ACTIVE_GIST || ACTIVE_GIST.startsWith("PASTE_")) {
+    $("setupBanner").style.display = "block";
+    $("setupBanner").innerHTML =
+      `<b>Setup required:</b> Edit <code>GITHUB_USER</code> and <code>GIST_ID</code> near the bottom of <code>index.html</code> (or upload the auto-configured <code>index_configured.html</code> from your VPS folder).`;
+    setLiveStatus("stale", "Not configured");
+    return;
+  }
+  $("setupBanner").style.display = "none";
+  setLiveStatus("pulse", "Refreshing...");
+
+  try {
+    let histObj = null;
+    let liveObj = null;
+
+    // 1. Primary path: GitHub Gist API (gives exact commit raw_urls -> zero CDN staleness!)
+    const apiResp = await fetch(`https://api.github.com/gists/${ACTIVE_GIST}?_=${Date.now()}`, {
+      headers: { "Accept": "application/vnd.github+json" },
+      cache: "no-store",
+    });
+
+    if (apiResp.ok) {
+      const gist = await apiResp.json();
+      const files = gist.files || {};
+
+      async function readGistFile(fname) {
+        const f = files[fname];
+        if (!f) return null;
+        if (!f.truncated && f.content) return JSON.parse(f.content);
+        if (f.raw_url) {
+          const r = await fetch(f.raw_url, { cache: "no-store" });
+          if (r.ok) return await r.json();
+        }
+        return null;
+      }
+      [histObj, liveObj] = await Promise.all([readGistFile("history.json"), readGistFile("live.json")]);
+    } else if (ACTIVE_USER && !ACTIVE_USER.startsWith("PASTE_")) {
+      // 2. Fallback path: Raw Gist CDN (if viewer IP hits GitHub API 60/hr limit)
+      const ts = Date.now();
+      const [rH, rL] = await Promise.all([
+        fetch(`https://gist.githubusercontent.com/${ACTIVE_USER}/${ACTIVE_GIST}/raw/history.json?t=${ts}`, { cache: "no-store" }),
+        fetch(`https://gist.githubusercontent.com/${ACTIVE_USER}/${ACTIVE_GIST}/raw/live.json?t=${ts}`, { cache: "no-store" }),
+      ]);
+      if (rH.ok) histObj = await rH.json();
+      if (rL.ok) liveObj = await rL.json();
+    } else {
+      throw new Error(`GitHub API HTTP ${apiResp.status}`);
+    }
+
+    if (!histObj && !liveObj) throw new Error("No history.json or live.json found in Gist yet.");
+    HIST = histObj;
+    LIVE = liveObj;
+    mergeLiveIntoHistory();
+    renderAll();
+  } catch (err) {
+    console.error(err);
+    setLiveStatus("err", "Sync error");
+    $("setupBanner").style.display = "block";
+    $("setupBanner").innerHTML = `<b>Could not load Gist data:</b> ${esc(err.message)}. Make sure <code>sunsynk_logger.py</code> has run at least once with <code>enable_web_publish: true</code>.`;
+  }
+}
+
+function setLiveStatus(state, text) {
+  const dot = $("liveDot");
+  dot.className = "dot " + state;
+  $("liveStatusText").textContent = text;
+}
+
+function mergeLiveIntoHistory() {
+  if (!HIST) return;
+  if (!LIVE || !LIVE.date) return;
+  // Overlay today's fresh 5-min curve from live.json on top of history.json
+  if (LIVE.curve && LIVE.curve.t && LIVE.curve.t.length > 0) {
+    HIST.intraday = HIST.intraday || {};
+    HIST.intraday[LIVE.date] = LIVE.curve;
+  }
+  // Update or append today's summary row if live totals are newer
+  if (LIVE.today && HIST.daily) {
+    const idx = HIST.daily.findIndex((r) => r.d === LIVE.date);
+    const lt = LIVE.today;
+    if (idx >= 0) {
+      const prev = HIST.daily[idx];
+      if (!prev.lt || (lt.lt && lt.lt >= prev.lt)) {
+        HIST.daily[idx] = { ...prev, ...lt };
+      }
+    } else {
+      HIST.daily.push({ d: LIVE.date, pt: 1, ...lt });
+      HIST.daily.sort((a, b) => a.d.localeCompare(b.d));
+    }
+  }
+}
+
+// ============================================================================
+// RENDER ALL TABS
+// ============================================================================
+function renderAll() {
+  if (!HIST) return;
+  const meta = HIST.meta || {};
+  $("sysSub").textContent =
+    `${fmt(meta.pv_kwp || 9.3, 2)} kWp East/West • ${fmt(meta.bat_kwh || 10.64, 2)} kWh Battery • ${fmt(meta.inv_kw || 8.0, 0)} kW Sunsynk • ${meta.location || "Stoke-on-Trent"}`;
+
+  // Live freshness badge
+  const updatedStr = (LIVE && LIVE.updated_uk) || meta.synced_uk || "";
+  if (LIVE && LIVE.updated_epoch) {
+    const ageMin = Math.round((Date.now() / 1000 - LIVE.updated_epoch) / 60);
+    if (ageMin <= 12) setLiveStatus("pulse", `Live • ${ageMin <= 1 ? "just now" : ageMin + "m ago"}`);
+    else if (ageMin <= 90) setLiveStatus("stale", `Updated ${ageMin}m ago`);
+    else setLiveStatus("stale", `Last live: ${updatedStr.slice(5, 16)}`);
+  } else {
+    setLiveStatus("stale", `Synced ${updatedStr.slice(5, 16)}`);
+  }
+
+  renderLiveStrip();
+  populateDaySelect();
+  renderDailyTab();
+  populateWeekSelect();
+  renderWeeklyTab();
+  renderMonthlyTab();
+  renderYearlyTab();
+  renderAdvisorTab();
+  renderHealthTab();
+}
+
+// ============================================================================
+// TAB 1: LIVE STRIP & DAILY EXPLORER
+// ============================================================================
+function renderLiveStrip() {
+  const snap = (LIVE && LIVE.now) || (HIST.snaps && HIST.snaps[HIST.snaps.length - 1]) || null;
+  const hideLoad = !!(HIST.meta && HIST.meta.hide_live_load);
+  if (!snap) {
+    $("liveMeta").textContent = "No live snapshot available yet.";
+    return;
+  }
+
+  const pvE = Number(snap.pv_e ?? 0);
+  const pvW = Number(snap.pv_w ?? 0);
+  const pvTot = snap.pv_w_tot != null ? Number(snap.pv_w_tot) : (pvE + pvW);
+  const loadW = snap.load_w;
+  const batW = snap.bat_w;
+  const gridW = snap.grid_w;
+  const soc = snap.soc;
+
+  $("liveMeta").textContent = `Last reading: ${(LIVE && LIVE.updated_uk) || (snap.date + " " + snap.time)} UK`;
+  $("livePV").textContent = `${Math.round(pvTot).toLocaleString()} W`;
+  $("livePVSplit").textContent = `East ${Math.round(pvE)} W • West ${Math.round(pvW)} W`;
+
+  if (hideLoad) {
+    $("liveLoad").textContent = "Hidden";
+    $("liveLoadToday").textContent = "Privacy mode enabled";
+  } else {
+    $("liveLoad").textContent = loadW != null ? `${Math.round(loadW).toLocaleString()} W` : "—";
+    const invLd = snap.inv_load != null ? `${fmt(snap.inv_load, 1)} kWh today` : (LIVE && LIVE.today ? `${fmt(LIVE.today.ld, 2)} kWh today` : "");
+    $("liveLoadToday").textContent = invLd || "—";
+  }
+
+  let batTxt = soc != null ? `${Math.round(soc)}%` : "—";
+  let batState = "Idle";
+  if (batW != null) {
+    if (batW < -30) batState = `Charging ${Math.abs(Math.round(batW))} W`;
+    else if (batW > 30) batState = `Discharging ${Math.round(batW)} W`;
+    else batState = `Standby (${Math.round(batW)} W)`;
+  }
+  $("liveBat").textContent = batTxt;
+  $("liveBatSub").textContent = `${batState}${snap.bat_v != null ? " • " + fmt(snap.bat_v, 1) + " V" : ""}`;
+
+  if (gridW != null) {
+    if (gridW < -20) {
+      $("liveGrid").textContent = `Export ${Math.abs(Math.round(gridW))} W`;
+      $("liveGrid").className = "kpi-val c-green";
+    } else {
+      $("liveGrid").textContent = `Import ${Math.round(gridW)} W`;
+      $("liveGrid").className = "kpi-val c-orange";
+    }
+  } else {
+    $("liveGrid").textContent = "—";
+  }
+  $("liveGridSub").textContent = `${snap.grid_v != null ? fmt(snap.grid_v, 1) + " V" : "— V"} • ${snap.grid_hz != null ? fmt(snap.grid_hz, 2) + " Hz" : "— Hz"}`;
+
+  const chips = [];
+  if (snap.bat_v != null) chips.push(`🔋 Pack ${fmt(snap.bat_v, 1)}V (${fmt(snap.bat_v / 16, 2)}V/cell)`);
+  if (snap.bat_t != null) chips.push(`🌡️ Bat ${fmt(snap.bat_t, 0)}°C`);
+  if (snap.dc_t != null) chips.push(`⚡ DC ${fmt(snap.dc_t, 1)}°C / IGBT ${fmt(snap.igbt_t, 1)}°C`);
+  if (snap.pv_ev != null) chips.push(`☀️ East ${fmt(snap.pv_ev, 0)}V • West ${fmt(snap.pv_wv, 0)}V`);
+  if (HIST.meta && HIST.meta.pvgis_source) chips.push(`🛰️ ${HIST.meta.pvgis_source}`);
+  $("liveChips").innerHTML = chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("");
+}
+
+function populateDaySelect() {
+  const days = (HIST.daily || []).map((r) => r.d);
+  const sel = $("daySelect");
+  if (!SELECTED_DATE || !days.includes(SELECTED_DATE)) {
+    SELECTED_DATE = days[days.length - 1];
+  }
+  sel.innerHTML = days.slice().reverse().map((d) => `<option value="${d}">${d}</option>`).join("");
+  sel.value = SELECTED_DATE;
+}
+
+function renderDailyTab() {
+  const days = HIST.daily || [];
+  const row = days.find((r) => r.d === SELECTED_DATE) || days[days.length - 1];
+  if (!row) return;
+  const hideLoad = !!(HIST.meta && HIST.meta.hide_live_load);
+
+  $("dPV").textContent = fmt(row.pv, 2, " kWh");
+  $("dPVSub").textContent = row.e != null ? `E ${fmt(row.e, 2)} / W ${fmt(row.w, 2)} (${fmt(row.ep, 0)}% E)` : `Peak ${fmt(row.pkpv, 0)} W`;
+
+  $("dLoad").textContent = hideLoad ? "Hidden" : fmt(row.ld, 2, " kWh");
+  $("dLoadSub").textContent = hideLoad ? "Privacy mode" : `Peak ${fmt(row.pkld, 0)} W • 16–19h: ${fmt(row.pk16, 2)} kWh`;
+
+  $("dGrid").textContent = fmt(row.imp, 2, " kWh");
+  $("dGridSub").textContent = `Exp ${fmt(row.exp, 2)} kWh${row.m_imp != null ? ` • DCC ${fmt(row.m_imp, 2)}` : ""}`;
+
+  $("dBat").textContent = `${fmt(row.smin, 0)}%–${fmt(row.smax, 0)}%`;
+  $("dBatSub").textContent = `Chg ${fmt(row.bc, 2)} / Dis ${fmt(row.bd, 2)} kWh (End ${fmt(row.send, 0)}%)`;
+
+  $("dNet").textContent = fmtGBP(row.net);
+  $("dNetSub").textContent = `Gross PV ${fmtGBP(row.grs)}${row.co2 != null ? " • " + fmt(row.co2, 2) + " kg CO₂" : ""}`;
+
+  const wBits = [];
+  if (row.pt) wBits.push(`Partial day (to ${row.lt})`);
+  if (row.cld != null) wBits.push(`☁️ ${fmt(row.cld, 0)}% cloud`);
+  if (row.sun != null) wBits.push(`☀️ ${fmt(row.sun, 1)}h sun`);
+  if (row.tmax != null) wBits.push(`🌡️ ${fmt(row.tmin, 1)}–${fmt(row.tmax, 1)}°C`);
+  if (row.p50 != null) wBits.push(`Solcast P50: ${fmt(row.p50, 2)} kWh`);
+  $("dayWeatherBar").textContent = wBits.join("  •  ");
+
+  // Intraday chart
+  const curve = (HIST.intraday && HIST.intraday[row.d]) || null;
+  $("dailyChartTitle").textContent = `Intraday Power & Battery SOC — ${row.d}`;
+  if (curve && curve.t && curve.t.length) {
+    const datasets = [
+      { label: "PV East (W)", data: curve.e, borderColor: cssVar("--amber"), backgroundColor: "rgba(245, 158, 11, 0.35)", fill: true, stack: "pv", pointRadius: 0, tension: 0.25, yAxisID: "y" },
+      { label: "PV West (W)", data: curve.w, borderColor: cssVar("--orange"), backgroundColor: "rgba(251, 146, 60, 0.35)", fill: true, stack: "pv", pointRadius: 0, tension: 0.25, yAxisID: "y" },
+    ];
+    if (!hideLoad) {
+      datasets.push({ label: "House Load (W)", data: curve.l, borderColor: cssVar("--accent"), backgroundColor: "transparent", borderWidth: 1.8, pointRadius: 0, tension: 0.2, yAxisID: "y" });
+    }
+    if (curve.g) {
+      datasets.push({ label: "Grid (W)", data: curve.g, borderColor: cssVar("--red"), borderDash: [4, 3], borderWidth: 1.4, pointRadius: 0, tension: 0.2, hidden: true, yAxisID: "y" });
+    }
+    datasets.push({ label: "Battery SOC (%)", data: curve.s, borderColor: cssVar("--green"), backgroundColor: "transparent", borderWidth: 2.2, pointRadius: 0, tension: 0.25, yAxisID: "y1" });
+
+    makeChart("chartDailyPower", {
+      type: "line",
+      data: { labels: curve.t, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+        scales: {
+          x: { ticks: { color: cssVar("--muted"), maxTicksLimit: 12 }, grid: { color: cssVar("--grid") } },
+          y: { position: "left", title: { display: true, text: "Watts (W)", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+          y1: { position: "right", min: 0, max: 100, title: { display: true, text: "SOC (%)", color: cssVar("--green") }, ticks: { color: cssVar("--green") }, grid: { drawOnChartArea: false } },
+        },
+      },
+    });
+  }
+
+  // Solcast 48h chart
+  renderSolcastChart();
+  // Daily Agile chart
+  renderDailyAgileChart(row.d);
+}
+
+function renderSolcastChart() {
+  const sc = HIST.solcast || {};
+  const scDates = Object.keys(sc).sort().slice(-2);
+  if (!scDates.length) {
+    $("solcastTotals").textContent = "No Solcast data";
+    return;
+  }
+  const labels = [], p10 = [], p50 = [], p90 = [], e50 = [], w50 = [];
+  const summaryParts = [];
+  scDates.forEach((dt) => {
+    const obj = sc[dt];
+    summaryParts.push(`${dt.slice(5)}: ${fmt(obj.p50_kwh, 2)} kWh (${fmt(obj.p10_kwh, 1)}–${fmt(obj.p90_kwh, 1)})`);
+    (obj.t || []).forEach((t, i) => {
+      labels.push(`${dt.slice(8)} ${t}`);
+      p10.push(obj.p10[i]);
+      p50.push(obj.p50[i]);
+      p90.push(obj.p90[i]);
+      e50.push(obj.e50 ? obj.e50[i] : 0);
+      w50.push(obj.w50 ? obj.w50[i] : 0);
+    });
+  });
+  $("solcastTotals").textContent = summaryParts.join("  |  ");
+
+  makeChart("chartSolcast", {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        { label: "P90 Bright (W)", data: p90, borderColor: "rgba(245,158,11,0.35)", backgroundColor: "rgba(245,158,11,0.12)", fill: "+2", pointRadius: 0, tension: 0.3 },
+        { label: "P50 Expected (W)", data: p50, borderColor: cssVar("--amber"), borderWidth: 2.3, pointRadius: 0, tension: 0.3 },
+        { label: "P10 Dull (W)", data: p10, borderColor: "rgba(148,163,184,0.45)", borderDash: [4, 3], pointRadius: 0, tension: 0.3 },
+        { label: "East P50 (W)", data: e50, borderColor: cssVar("--cyan"), borderWidth: 1.3, pointRadius: 0, tension: 0.3, hidden: true },
+        { label: "West P50 (W)", data: w50, borderColor: cssVar("--orange"), borderWidth: 1.3, pointRadius: 0, tension: 0.3, hidden: true },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: cssVar("--muted"), maxTicksLimit: 10 }, grid: { color: cssVar("--grid") } },
+        y: { beginAtZero: true, title: { display: true, text: "Watts (W)", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+      },
+    },
+  });
+}
+
+function renderDailyAgileChart(dateStr) {
+  const ag = HIST.agile || {};
+  const agDates = Object.keys(ag).sort();
+  const target = ag[dateStr] ? dateStr : agDates[agDates.length - 1];
+  if (!target || !ag[target]) {
+    $("agileBadge").textContent = "No Agile data";
+    return;
+  }
+  const obj = ag[target];
+  const minP = Math.min(...obj.imp);
+  const maxP = Math.max(...obj.imp);
+  const negCnt = obj.imp.filter((x) => x <= 0).length;
+  $("agileBadge").textContent = `${target} • Min ${fmt(minP, 1)}p / Max ${fmt(maxP, 1)}p${negCnt ? ` • ${negCnt} free/neg slots!` : ""}`;
+
+  const colors = obj.imp.map((v, i) => {
+    const t = obj.t[i] || "";
+    if (v <= 0) return cssVar("--green");
+    if (v <= 5) return cssVar("--cyan");
+    if (t >= "16:00" && t < "19:00") return cssVar("--red");
+    return cssVar("--accent");
+  });
+
+  makeChart("chartDailyAgile", {
+    type: "bar",
+    data: {
+      labels: obj.t,
+      datasets: [{ label: "Agile Import (p/kWh)", data: obj.imp, backgroundColor: colors, borderRadius: 2 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: cssVar("--muted"), maxTicksLimit: 12 }, grid: { display: false } },
+        y: { title: { display: true, text: "p / kWh", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+      },
+    },
+  });
+}
+
+// ============================================================================
+// TAB 2: WEEKLY VIEW
+// ============================================================================
+function getISOWeekKey(dateStr) {
+  const d = new Date(dateStr + "T12:00:00Z");
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const wk = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(wk).padStart(2, "0")}`;
+}
+
+function populateWeekSelect() {
+  const days = HIST.daily || [];
+  const weeks = [...new Set(days.map((r) => getISOWeekKey(r.d)))].reverse();
+  const sel = $("weekSelect");
+  const prev = sel.value;
+  let opts = `<option value="LAST7">Last 7 Logged Days</option><option value="LAST14">Last 14 Logged Days</option>`;
+  weeks.forEach((w) => { opts += `<option value="${w}">ISO Week ${w}</option>`; });
+  opts += `<option value="ALL">All Logged Days (${days.length}d)</option>`;
+  sel.innerHTML = opts;
+  if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+}
+
+function renderWeeklyTab() {
+  const days = HIST.daily || [];
+  const mode = $("weekSelect").value || "LAST7";
+  let sub = [];
+  if (mode === "LAST7") sub = days.slice(-7);
+  else if (mode === "LAST14") sub = days.slice(-14);
+  else if (mode === "ALL") sub = days.slice();
+  else sub = days.filter((r) => getISOWeekKey(r.d) === mode);
+
+  if (!sub.length) return;
+  $("weekRangeText").textContent = `${sub[0].d} to ${sub[sub.length - 1].d} (${sub.length} days)`;
+
+  const sum = (k) => sub.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+  const pv = sum("pv"), pvE = sum("e"), pvW = sum("w"), ld = sum("ld"), imp = sum("imp"), exp = sum("exp");
+  const net = sum("net"), grs = sum("grs"), pk16 = sum("pk16"), co2 = sum("co2");
+
+  $("wPV").textContent = fmt(pv, 1, " kWh");
+  $("wPVSub").textContent = `Avg ${fmt(pv / sub.length, 2)}/d • E ${fmt(pvE, 1)} / W ${fmt(pvW, 1)}`;
+  $("wLoad").textContent = fmt(ld, 1, " kWh");
+  $("wLoadSub").textContent = `Avg ${fmt(ld / sub.length, 1)} kWh/day`;
+  $("wImp").textContent = fmt(imp, 1, " kWh");
+  $("wImpSub").textContent = `Export ${fmt(exp, 2)} kWh`;
+  $("wNet").textContent = fmtGBP(net);
+  $("wNetSub").textContent = `Gross PV value ${fmtGBP(grs)}`;
+  $("wPeak").textContent = fmt(pk16, 1, " kWh");
+  $("wCO2").textContent = `16–19h load • ${fmt(co2, 2)} kg CO₂ saved`;
+
+  const labels = sub.map((r) => r.d.slice(5));
+  makeChart("chartWeekBars", {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "Solar PV", data: sub.map((r) => r.pv), backgroundColor: cssVar("--amber"), borderRadius: 3 },
+        { label: "House Load", data: sub.map((r) => r.ld), backgroundColor: cssVar("--accent"), borderRadius: 3 },
+        { label: "Grid Import", data: sub.map((r) => r.imp), backgroundColor: cssVar("--orange"), borderRadius: 3 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: cssVar("--muted") }, grid: { display: false } },
+        y: { beginAtZero: true, title: { display: true, text: "kWh", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+      },
+    },
+  });
+
+  makeChart("chartWeekEW", {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "East PV", data: sub.map((r) => r.e), backgroundColor: cssVar("--cyan"), stack: "s1", borderRadius: 2 },
+        { label: "West PV", data: sub.map((r) => r.w), backgroundColor: cssVar("--amber"), stack: "s1", borderRadius: 2 },
+        { label: "Solcast P50", data: sub.map((r) => r.p50), type: "line", borderColor: cssVar("--purple"), borderWidth: 2.2, pointRadius: 4, tension: 0.2 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+      scales: {
+        x: { stacked: true, ticks: { color: cssVar("--muted") }, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true, title: { display: true, text: "kWh", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+      },
+    },
+  });
+
+  let html = `<thead><tr><th>Date</th><th>PV</th><th>East</th><th>West</th><th>Load</th><th>Import</th><th>SOC</th><th>16–19h</th><th>Solcast P50</th><th>Net £</th><th>Cloud</th></tr></thead><tbody>`;
+  sub.slice().reverse().forEach((r) => {
+    html += `<tr>
+      <td><b>${esc(r.d)}</b>${r.pt ? ' <span class="muted small">(pt)</span>' : ""}</td>
+      <td class="c-amber"><b>${fmt(r.pv, 2)}</b></td>
+      <td>${fmt(r.e, 2)}</td><td>${fmt(r.w, 2)}</td>
+      <td>${fmt(r.ld, 2)}</td><td>${fmt(r.imp, 2)}</td>
+      <td>${fmt(r.smin, 0)}–${fmt(r.smax, 0)}%</td>
+      <td>${fmt(r.pk16, 2)}</td>
+      <td>${r.p50 != null ? fmt(r.p50, 2) : "—"}</td>
+      <td class="${(r.net || 0) >= 0 ? "c-green" : "c-red"}"><b>${fmtGBP(r.net)}</b></td>
+      <td>${r.cld != null ? fmt(r.cld, 0) + "%" : "—"}</td>
+    </tr>`;
+  });
+  html += `</tbody>`;
+  $("tblWeekly").innerHTML = html;
+}
+
+// ============================================================================
+// TAB 3: MONTHLY VIEW
+// ============================================================================
+function renderMonthlyTab() {
+  const pvg = HIST.pvgis || [];
+  const days = HIST.daily || [];
+
+  const annTot = pvg.reduce((a, r) => a + r.tot, 0);
+  const annE = pvg.reduce((a, r) => a + r.e, 0);
+  const annW = pvg.reduce((a, r) => a + r.w, 0);
+  const best = pvg.reduce((b, r) => (!b || r.tot > b.tot) ? r : b, null);
+
+  // Aggregate actuals by YYYY-MM and by month index (1..12)
+  const byYM = {};
+  const byM = {};
+  days.forEach((r) => {
+    const ym = r.d.slice(0, 7);
+    const mNum = parseInt(r.d.slice(5, 7), 10);
+    if (!byYM[ym]) byYM[ym] = { ym, mNum, days: 0, pv: 0, e: 0, w: 0, ld: 0, imp: 0, exp: 0, net: 0, co2: 0 };
+    const b = byYM[ym];
+    b.days += 1; b.pv += r.pv || 0; b.e += r.e || 0; b.w += r.w || 0; b.ld += r.ld || 0;
+    b.imp += r.imp || 0; b.exp += r.exp || 0; b.net += r.net || 0; b.co2 += r.co2 || 0;
+    byM[mNum] = (byM[mNum] || 0) + (r.pv || 0);
+  });
+
+  const ymKeys = Object.keys(byYM).sort().reverse();
+  const curYM = ymKeys[0] ? byYM[ymKeys[0]] : null;
+  const curTarget = curYM ? pvg.find((p) => p.m_num === curYM.mNum) : null;
+
+  $("mPvgisAnnual").textContent = `${Math.round(annTot).toLocaleString()} kWh`;
+  $("mPvgisSource").textContent = (HIST.meta && HIST.meta.pvgis_source) || "PVGIS";
+  $("mEWAnnual").textContent = `${Math.round(annE).toLocaleString()} / ${Math.round(annW).toLocaleString()}`;
+  if (best) {
+    $("mBestMonth").textContent = `${best.m}: ${Math.round(best.tot)} kWh`;
+    $("mBestMonthSub").textContent = `Avg ${fmt(best.day, 1)} kWh/day`;
+  }
+  if (curYM && curTarget) {
+    const proRata = curTarget.day * curYM.days;
+    const pct = proRata > 0 ? (curYM.pv / proRata) * 100 : 0;
+    $("mCurPV").textContent = fmt(curYM.pv, 1, " kWh");
+    $("mCurPace").textContent = `${curYM.ym} (${curYM.days}d) • ${fmt(pct, 0)}% of pro-rata target`;
+  }
+
+  makeChart("chartMonthTarget", {
+    type: "bar",
+    data: {
+      labels: pvg.map((r) => r.m),
+      datasets: [
+        { label: "PVGIS Monthly Target (kWh)", data: pvg.map((r) => r.tot), backgroundColor: "rgba(56,189,248,0.3)", borderColor: cssVar("--accent"), borderWidth: 1.5, borderRadius: 4 },
+        { label: "Actual Logged PV (kWh)", data: pvg.map((r) => byM[r.m_num] ? Number(byM[r.m_num].toFixed(1)) : 0), backgroundColor: cssVar("--amber"), borderRadius: 4 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: cssVar("--muted") }, grid: { display: false } },
+        y: { beginAtZero: true, title: { display: true, text: "kWh", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+      },
+    },
+  });
+
+  makeChart("chartMonthEW", {
+    type: "bar",
+    data: {
+      labels: pvg.map((r) => r.m),
+      datasets: [
+        { label: "East Roof (PVGIS)", data: pvg.map((r) => r.e), backgroundColor: cssVar("--cyan"), stack: "ew", borderRadius: 2 },
+        { label: "West Roof (PVGIS)", data: pvg.map((r) => r.w), backgroundColor: cssVar("--orange"), stack: "ew", borderRadius: 2 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+      scales: {
+        x: { stacked: true, ticks: { color: cssVar("--muted") }, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true, title: { display: true, text: "kWh", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+      },
+    },
+  });
+
+  let html = `<thead><tr><th>Month</th><th>Days</th><th>Actual PV</th><th>PVGIS Target</th><th>Pro-Rata %</th><th>East / West</th><th>Load</th><th>Import</th><th>Net £</th><th>CO₂ kg</th></tr></thead><tbody>`;
+  ymKeys.forEach((k) => {
+    const r = byYM[k];
+    const tg = pvg.find((p) => p.m_num === r.mNum);
+    const prPct = tg ? (r.pv / (tg.day * r.days)) * 100 : null;
+    html += `<tr>
+      <td><b>${r.ym}</b></td><td>${r.days}</td>
+      <td class="c-amber"><b>${fmt(r.pv, 1)}</b></td>
+      <td>${tg ? fmt(tg.tot, 0) : "—"}</td>
+      <td class="${prPct >= 95 ? "c-green" : "c-amber"}">${prPct != null ? fmt(prPct, 0) + "%" : "—"}</td>
+      <td>${fmt(r.e, 1)} / ${fmt(r.w, 1)}</td>
+      <td>${fmt(r.ld, 1)}</td><td>${fmt(r.imp, 1)}</td>
+      <td class="${r.net >= 0 ? "c-green" : "c-red"}"><b>${fmtGBP(r.net)}</b></td>
+      <td>${fmt(r.co2, 2)}</td>
+    </tr>`;
+  });
+  html += `</tbody>`;
+  $("tblMonthly").innerHTML = html;
+}
+
+// ============================================================================
+// TAB 4: YEARLY & ROI
+// ============================================================================
+function renderYearlyTab() {
+  const days = HIST.daily || [];
+  const meta = HIST.meta || {};
+  const sysCost = Number(meta.system_cost || 11153);
+  const totPV = days.reduce((a, r) => a + (r.pv || 0), 0);
+  const totNet = days.reduce((a, r) => a + (r.net || 0), 0);
+  const totGrs = days.reduce((a, r) => a + (r.grs || 0), 0);
+  const totCO2 = days.reduce((a, r) => a + (r.co2 || 0), 0);
+  const recPct = Math.max(0, (totNet / sysCost) * 100);
+
+  $("yPV").textContent = `${fmt(totPV, 1)} kWh`;
+  $("yDays").textContent = `${days.length} days logged since ${days[0] ? days[0].d : "—"}`;
+  $("yNet").textContent = fmtGBP(totNet);
+  $("yGross").textContent = `Gross PV value ${fmtGBP(totGrs)}`;
+  $("yCO2").textContent = `${fmt(totCO2, 1)} kg`;
+  $("yRecPct").textContent = `${fmt(recPct, 2)}%`;
+  $("yCostSub").textContent = `of £${sysCost.toLocaleString()} install`;
+  $("pbBar").style.width = `${Math.min(100, Math.max(1.5, recPct))}%`;
+  $("pbHeadline").textContent = `${fmtGBP(totNet)} recovered of £${sysCost.toLocaleString()} (${fmt(recPct, 2)}%)`;
+
+  // Actual Tariff Sim
+  const tsim = HIST.tsim || [];
+  if (tsim.length) {
+    makeChart("chartTariffSim", {
+      type: "bar",
+      data: {
+        labels: tsim.map((r) => r.name.replace(/\s*\(.*?\)/g, "")),
+        datasets: [{ label: "Est. 30-Day Bill (£)", data: tsim.map((r) => r.est30), backgroundColor: tsim.map((r, i) => i === 0 ? cssVar("--green") : (r.name.includes("Outfox") ? cssVar("--amber") : cssVar("--accent"))), borderRadius: 4 }],
+      },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, title: { display: true, text: "£ / 30 days", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+          y: { ticks: { color: cssVar("--text"), font: { size: 11 } }, grid: { display: false } },
+        },
+      },
+    });
+    $("tblTariffSim").innerHTML = `<thead><tr><th>Tariff</th><th>£/Day</th><th>£/30d</th><th>Imp</th><th>Exp</th><th>ΔSOC</th></tr></thead><tbody>` +
+      tsim.map((r) => `<tr><td>${esc(r.name)}</td><td>${fmtGBP(r.day)}</td><td><b>${fmtGBP(r.est30)}</b></td><td>${fmt(r.imp, 1)}</td><td>${fmt(r.exp, 1)}</td><td>${fmt(r.dsoc, 2)}</td></tr>`).join("") + `</tbody>`;
+  }
+
+  // 12-Month Solar-Geometry Projection
+  const ann = HIST.ann || [];
+  if (ann.length) {
+    makeChart("chartAnnualProj", {
+      type: "bar",
+      data: {
+        labels: ann.map((r) => r.name.replace(/\s*\(.*?\)/g, "")),
+        datasets: [
+          { label: "Winter 6m (£)", data: ann.map((r) => r.win), backgroundColor: cssVar("--accent"), borderRadius: 3 },
+          { label: "Summer 6m (£)", data: ann.map((r) => r.sum), backgroundColor: cssVar("--green"), borderRadius: 3 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+        scales: {
+          x: { ticks: { color: cssVar("--text"), font: { size: 10 } }, grid: { display: false } },
+          y: { title: { display: true, text: "Net £", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+        },
+      },
+    });
+    $("tblAnnualProj").innerHTML = `<thead><tr><th>Tariff</th><th>Net/Yr</th><th>Win 6m</th><th>Sum 6m</th><th>Exp kWh</th><th>Clip</th></tr></thead><tbody>` +
+      ann.map((r) => `<tr><td>${esc(r.name)}</td><td><b>${fmtGBP(r.net)}</b></td><td>${fmtGBP(r.win)}</td><td class="${r.sum < 0 ? "c-green" : ""}">${fmtGBP(r.sum)}</td><td>${Math.round(r.exp).toLocaleString()}</td><td>${Math.round(r.clip || 0)}</td></tr>`).join("") + `</tbody>`;
+
+    // Interactive Payback Simulator driven directly by Annual_Tariff_Proj
+    const baselineNoSolar = Number(meta.nosolar_annual_gbp || 1619);
+    const scenBtns = $("scenBtns");
+    scenBtns.innerHTML = ann.map((r, i) => `<button class="scen-btn ${i === SELECTED_SCEN_IDX ? "active" : ""}" data-idx="${i}">${esc(r.name.replace(/\s*\(.*?\)/g, ""))}</button>`).join("");
+    scenBtns.querySelectorAll("button").forEach((b) => {
+      b.onclick = () => { SELECTED_SCEN_IDX = Number(b.dataset.idx); renderYearlyTab(); };
+    });
+
+    const s = ann[SELECTED_SCEN_IDX] || ann[0];
+    const annSave = Math.max(100, baselineNoSolar - s.net);
+    const pbSimple = sysCost / annSave;
+    // 4% electricity inflation payback & 20-yr cumulative saving
+    let cum = 0, pbInfl = 20;
+    for (let yr = 1; yr <= 20; yr++) {
+      const yrSave = annSave * Math.pow(1.04, yr - 1);
+      if (cum < sysCost && cum + yrSave >= sysCost) {
+        pbInfl = (yr - 1) + (sysCost - cum) / yrSave;
+      }
+      cum += yrSave;
+    }
+    const net20 = cum - sysCost;
+
+    $("scBill").textContent = `${fmtGBP(s.net)}/yr`;
+    $("scWinSum").textContent = `Winter ${fmtGBP(s.win)} / Summer ${fmtGBP(s.sum)}`;
+    $("scSave").textContent = `${fmtGBP(annSave)}/yr`;
+    $("scExp").textContent = `vs ~£${Math.round(baselineNoSolar)}/yr no-solar (24.5p fixed)`;
+    $("scSimple").textContent = `${fmt(pbSimple, 1)} yrs`;
+    $("scInfl").textContent = `With 4% inflation: ${fmt(pbInfl, 1)} yrs`;
+    $("sc20Yr").textContent = fmtGBP(net20);
+  }
+}
+
+// ============================================================================
+// TAB 5: PHASE 2 CHARGE ADVISOR & AGILE
+// ============================================================================
+function renderAdvisorTab() {
+  const adv = HIST.advisor || [];
+  if (!adv.length) {
+    $("advisorHero").innerHTML = `<div class="alert-box alert-info">No Charge Advisor entries yet — run a sync on v6.2+ to populate tomorrow's recommendation.</div>`;
+  } else {
+    const r = adv[adv.length - 1];
+    const agCostTxt = r.ag_cost != null ? `${fmtGBP(r.ag_cost)} @ ${fmt(r.ag_avg, 2)}p` : "Awaiting 16:00 rates";
+    $("advisorHero").innerHTML = `
+      <div class="live-banner">
+        <div class="live-top">
+          <div style="font-weight:700;font-size:0.95rem;">🔋 Tonight's Overnight Charge Plan — For ${esc(r.dt)} (${esc(r.day_type)})</div>
+          <span class="chip">${esc(r.mode)}</span>
+        </div>
+        <div class="grid-4" style="margin-bottom:0;">
+          <div class="card" style="background:var(--bg);">
+            <div class="kpi-label">Recommended Target SOC</div>
+            <div class="kpi-val c-green">${fmt(r.tgt_soc, 0)}%</div>
+            <div class="kpi-sub">Need ~${fmt(r.need_kwh, 2)} kWh from ${fmt(r.start_soc, 0)}%</div>
+          </div>
+          <div class="card" style="background:var(--bg);">
+            <div class="kpi-label">Forecast vs Load</div>
+            <div class="kpi-val c-amber">${fmt(r.pv_blend, 2)} kWh</div>
+            <div class="kpi-sub">${esc(r.pv_src)} vs ${fmt(r.exp_ld, 1)} kWh load</div>
+          </div>
+          <div class="card" style="background:var(--bg);">
+            <div class="kpi-label">Octopus Agile Plan</div>
+            <div class="kpi-val c-cyan" style="font-size:1.15rem;">${esc(r.ag_win)}</div>
+            <div class="kpi-sub">${esc(r.ag_act)} (${agCostTxt})</div>
+          </div>
+          <div class="card" style="background:var(--bg);">
+            <div class="kpi-label">Flux &amp; EV ToU Compare</div>
+            <div class="kpi-val c-purple" style="font-size:1.15rem;">Flux ${fmtGBP(r.fl_cost)} • EV ${fmtGBP(r.ev_cost)}</div>
+            <div class="kpi-sub">Flux ${fmt(r.fl_soc, 0)}% • EV 7p ${fmt(r.ev_soc, 0)}%</div>
+          </div>
+        </div>
+      </div>`;
+
+    $("tblAdvisor").innerHTML = `<thead><tr><th>Target Date</th><th>Type</th><th>Exp Load</th><th>Blended PV</th><th>Target SOC</th><th>Need kWh</th><th>Agile Window</th><th>Avg p</th><th>Est £</th><th>Action</th></tr></thead><tbody>` +
+      adv.slice().reverse().map((x) => `<tr>
+        <td><b>${esc(x.dt)}</b></td><td>${esc(x.day_type)}</td><td>${fmt(x.exp_ld, 1)}</td>
+        <td class="c-amber">${fmt(x.pv_blend, 2)}</td><td class="c-green"><b>${fmt(x.tgt_soc, 0)}%</b></td>
+        <td>${fmt(x.need_kwh, 2)}</td><td>${esc(x.ag_win)}</td>
+        <td>${x.ag_avg != null ? fmt(x.ag_avg, 2) + "p" : "—"}</td>
+        <td>${x.ag_cost != null ? fmtGBP(x.ag_cost) : "—"}</td>
+        <td style="text-align:left;">${esc(x.ag_act)}</td>
+      </tr>`).join("") + `</tbody>`;
+  }
+
+  // Multi-day Agile chart (last 3 available days)
+  const ag = HIST.agile || {};
+  const agDates = Object.keys(ag).sort().slice(-3);
+  if (agDates.length) {
+    const labels = [], vals = [], cols = [];
+    agDates.forEach((dt) => {
+      const obj = ag[dt];
+      obj.t.forEach((t, i) => {
+        const v = obj.imp[i];
+        labels.push(`${dt.slice(8)} ${t}`);
+        vals.push(v);
+        if (v <= 0) cols.push(cssVar("--green"));
+        else if (v <= 5) cols.push(cssVar("--cyan"));
+        else if (t >= "16:00" && t < "19:00") cols.push(cssVar("--red"));
+        else cols.push(cssVar("--accent"));
+      });
+    });
+    makeChart("chartAgileMulti", {
+      type: "bar",
+      data: { labels, datasets: [{ label: "Agile Import (p/kWh)", data: vals, backgroundColor: cols }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: cssVar("--muted"), maxTicksLimit: 18 }, grid: { display: false } },
+          y: { title: { display: true, text: "p / kWh", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+        },
+      },
+    });
+  }
+}
+
+// ============================================================================
+// TAB 6: HEALTH, HARDWARE TELEMETRY & HILDEBRAND SMART METER
+// ============================================================================
+function renderHealthTab() {
+  const flags = HIST.health_flags || [];
+  if (!flags.length) {
+    $("healthFlags").innerHTML = `<div class="alert-box alert-ok">✅ <b>All clear over the last 7 days:</b> no BMS rescues, low battery voltage dips, high grid voltage alerts, export spikes, or overhead drift.</div>`;
+  } else {
+    $("healthFlags").innerHTML = flags.map((f) => `<div class="alert-box alert-warn">⚠️ ${esc(f)}</div>`).join("");
+  }
+
+  const snaps = HIST.snaps || [];
+  if (snaps.length) {
+    const labels = snaps.map((s) => `${s.date.slice(5)} ${s.time}`);
+    makeChart("chartVoltages", {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: "Battery Pack (V)", data: snaps.map((s) => s.bat_v), borderColor: cssVar("--green"), borderWidth: 2, tension: 0.25, yAxisID: "y" },
+          { label: "Grid Voltage (V)", data: snaps.map((s) => s.grid_v), borderColor: cssVar("--amber"), borderWidth: 2, tension: 0.25, yAxisID: "y1" },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+        scales: {
+          x: { ticks: { color: cssVar("--muted"), maxTicksLimit: 8 }, grid: { color: cssVar("--grid") } },
+          y: { position: "left", title: { display: true, text: "Battery V", color: cssVar("--green") }, ticks: { color: cssVar("--green") }, grid: { color: cssVar("--grid") } },
+          y1: { position: "right", title: { display: true, text: "Grid V", color: cssVar("--amber") }, ticks: { color: cssVar("--amber") }, grid: { drawOnChartArea: false } },
+        },
+      },
+    });
+
+    makeChart("chartTemps", {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: "Battery °C", data: snaps.map((s) => s.bat_t), borderColor: cssVar("--cyan"), borderWidth: 2, tension: 0.25 },
+          { label: "Inverter DC °C", data: snaps.map((s) => s.dc_t), borderColor: cssVar("--orange"), borderWidth: 2, tension: 0.25 },
+          { label: "IGBT °C", data: snaps.map((s) => s.igbt_t), borderColor: cssVar("--purple"), borderWidth: 2, tension: 0.25 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 12 } } },
+        scales: {
+          x: { ticks: { color: cssVar("--muted"), maxTicksLimit: 8 }, grid: { color: cssVar("--grid") } },
+          y: { title: { display: true, text: "°C", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+        },
+      },
+    });
+
+    $("tblSnaps").innerHTML = `<thead><tr><th>Date &amp; Time</th><th>SOC</th><th>Pack V</th><th>Bat °C</th><th>Grid V</th><th>Hz</th><th>DC °C</th><th>IGBT °C</th><th>East W/V</th><th>West W/V</th></tr></thead><tbody>` +
+      snaps.slice().reverse().slice(0, 15).map((s) => `<tr>
+        <td><b>${esc(s.date)} ${esc(s.time)}</b></td>
+        <td class="c-green">${fmt(s.soc, 0)}%</td>
+        <td class="${(s.bat_v || 52) < 49.5 ? "c-red" : ""}">${fmt(s.bat_v, 1)}V</td>
+        <td>${fmt(s.bat_t, 0)}°C</td>
+        <td class="${(s.grid_v || 235) > 250 ? "c-red" : ""}">${fmt(s.grid_v, 1)}V</td>
+        <td>${fmt(s.grid_hz, 2)}</td>
+        <td>${fmt(s.dc_t, 1)}°C</td><td>${fmt(s.igbt_t, 1)}°C</td>
+        <td>${fmt(s.pv_e, 0)}W / ${fmt(s.pv_ev, 0)}V</td>
+        <td>${fmt(s.pv_w, 0)}W / ${fmt(s.pv_wv, 0)}V</td>
+      </tr>`).join("") + `</tbody>`;
+  }
+
+  // Hildebrand Smart Meter
+  const sm = HIST.smart_meter || [];
+  if (!sm.length) {
+    $("smBadge").textContent = "Awaiting DCC verification";
+    $("smContent").innerHTML = `<div class="alert-box alert-info">📡 <b>Hildebrand Bright enabled &amp; waiting for DCC readings.</b> As soon as your SMETS2 verification completes in the Bright app, this table will automatically populate with official half-hourly Import, Export, CT Clamp Drift %, and Gas kWh back to Dec 16.</div>`;
+  } else {
+    const dayMap = Object.fromEntries((HIST.daily || []).map((r) => [r.d, r]));
+    const drifts = sm.map((r) => dayMap[r.d] && dayMap[r.d].ct_drift).filter((v) => v != null);
+    const avgDrift = drifts.length ? drifts.reduce((a, b) => a + b, 0) / drifts.length : null;
+    $("smBadge").textContent = `${sm.length} days synced${avgDrift != null ? ` • Avg CT Drift ${avgDrift >= 0 ? "+" : ""}${fmt(avgDrift, 1)}%` : ""}`;
+    $("smContent").innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Sunsynk Imp</th><th>DCC Meter Imp</th><th>CT Drift %</th><th>DCC Export</th><th>Gas kWh</th><th>Slots</th></tr></thead><tbody>` +
+      sm.slice().reverse().slice(0, 30).map((r) => {
+        const dRow = dayMap[r.d];
+        const drift = dRow ? dRow.ct_drift : null;
+        return `<tr>
+          <td><b>${esc(r.d)}</b></td>
+          <td>${dRow ? fmt(dRow.imp, 2) : "—"}</td>
+          <td class="c-accent"><b>${fmt(r.imp, 2)}</b></td>
+          <td class="${Math.abs(drift || 0) > 5 ? "c-amber" : "c-green"}">${drift != null ? (drift >= 0 ? "+" : "") + fmt(drift, 1) + "%" : "—"}</td>
+          <td>${fmt(r.exp, 3)}</td>
+          <td>${fmt(r.gas, 1)}</td>
+          <td>${r.slots ?? "—"}</td>
+        </tr>`;
+      }).join("") + `</tbody></table></div>`;
+  }
+}
+
+// ============================================================================
+// UI EVENT HANDLERS
+// ============================================================================
+$("tabBar").addEventListener("click", (e) => {
+  const tab = e.target.closest(".tab");
+  if (!tab) return;
+  document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+  tab.classList.add("active");
+  $("panel-" + tab.dataset.tab).classList.add("active");
+  Object.values(CHARTS).forEach((c) => c.resize());
+});
+
+$("daySelect").addEventListener("change", (e) => { SELECTED_DATE = e.target.value; renderDailyTab(); });
+$("btnPrevDay").addEventListener("click", () => {
+  const days = (HIST?.daily || []).map((r) => r.d);
+  const idx = days.indexOf(SELECTED_DATE);
+  if (idx > 0) { SELECTED_DATE = days[idx - 1]; $("daySelect").value = SELECTED_DATE; renderDailyTab(); }
+});
+$("btnNextDay").addEventListener("click", () => {
+  const days = (HIST?.daily || []).map((r) => r.d);
+  const idx = days.indexOf(SELECTED_DATE);
+  if (idx >= 0 && idx < days.length - 1) { SELECTED_DATE = days[idx + 1]; $("daySelect").value = SELECTED_DATE; renderDailyTab(); }
+});
+$("btnToday").addEventListener("click", () => {
+  const days = (HIST?.daily || []).map((r) => r.d);
+  if (days.length) { SELECTED_DATE = days[days.length - 1]; $("daySelect").value = SELECTED_DATE; renderDailyTab(); }
+});
+$("weekSelect").addEventListener("change", renderWeeklyTab);
+$("btnRefresh").addEventListener("click", fetchGistData);
+$("btnTheme").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const nxt = cur === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", nxt);
+  localStorage.setItem("sunsynk_theme", nxt);
+  renderAll();
+});
+
+const savedTheme = localStorage.getItem("sunsynk_theme");
+if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+
+fetchGistData();
+setInterval(fetchGistData, AUTO_REFRESH_MS);
+</script>
+</body>
+</html>
