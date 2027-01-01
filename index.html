@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js"></script>
   <style>
     :root[data-theme="dark"] {
       --bg: #0b1120;
@@ -456,6 +456,20 @@
     .alert-info { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.1); }
 
     .scen-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .wind-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 720px) { .wind-grid { grid-template-columns: 1fr; } }
+    .wind-pill {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 11px;
+      padding: 9px 11px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .wind-pill.high { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.08); }
+    .wind-pill.med  { border-color: rgba(6, 182, 212, 0.55); background: rgba(6, 182, 212, 0.08); }
+    .wind-pill.low  { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.07); }
+    .status-pill {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 800;
+    }
+    .status-pill.on  { background: rgba(34, 197, 94, 0.16); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.45); }
+    .status-pill.off { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
     .scen-btn.active { background: var(--green); color: #071324; border-color: var(--green); }
 
     .banner-setup {
@@ -738,6 +752,19 @@
           </div>
         </div>
 
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-title">
+            <span>🎯 Solcast Accuracy (Total vs East &amp; West Bias, kWh)</span>
+            <div class="pill-row">
+              <span class="small muted" id="solcastBiasBadge" style="margin-right:4px;">—</span>
+              <button type="button" class="mini-btn" data-zreset="chartSolcastBias" title="Reset zoom">↺</button>
+              <button type="button" class="mini-btn" data-expand="chartSolcastBias" title="Full screen chart">⛶</button>
+            </div>
+          </div>
+          <div class="chart-wrap short" id="solcastBiasBox"><canvas id="chartSolcastBias"></canvas></div>
+          <div class="no-curve-msg" id="solcastBiasEmpty">Solcast East/West accuracy builds automatically as completed full days with cached Solcast forecasts are logged.</div>
+        </div>
+
         <div class="card">
           <div class="card-title"><span>Daily Breakdown Ledger</span><span class="small muted">Date locked while scrolling sideways</span></div>
           <div class="tbl-wrap"><table id="tblWeekly"></table></div>
@@ -768,6 +795,18 @@
             </div>
             <div class="chart-wrap"><canvas id="chartMonthEW"></canvas></div>
           </div>
+        </div>
+
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-title">
+            <span>🕒 Typical 24-Hour Load &amp; East/West PV Profile (Logged Average)</span>
+            <div class="pill-row">
+              <span class="small muted" id="hourlyProfileBadge" style="margin-right:4px;">—</span>
+              <button type="button" class="mini-btn" data-expand="chartHourlyProfile" title="Full screen chart">⛶</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="hourlyProfileBox"><canvas id="chartHourlyProfile"></canvas></div>
+          <div class="no-curve-msg" id="hourlyProfileEmpty">Sync with <code>sunsynk_logger.py</code> v7.1+ to generate your typical 24-hour Load &amp; East/West PV profile.</div>
         </div>
 
         <div class="card">
@@ -806,6 +845,20 @@
     <section class="panel" id="panel-tariffs">
       <div id="advisorHero"></div>
 
+      <div class="card" style="margin-bottom:12px;" id="windCard">
+        <div class="card-title">
+          <span>🌬️ 48-Hour UK Wind &amp; Agile Plunge Outlook</span>
+          <div class="pill-row">
+            <span class="small muted" id="windBadge" style="margin-right:4px;">—</span>
+            <button type="button" class="mini-btn" data-zreset="chartWindForecast" title="Reset zoom">↺</button>
+            <button type="button" class="mini-btn" data-expand="chartWindForecast" title="Full screen chart">⛶</button>
+          </div>
+        </div>
+        <div class="wind-grid" id="windDayCards"></div>
+        <div class="chart-wrap short" id="windChartBox"><canvas id="chartWindForecast"></canvas></div>
+        <div class="no-curve-msg" id="windEmpty">Sync with <code>sunsynk_logger.py</code> v7.1+ to pull National Grid 48-hour UK wind generation mix for early Agile plunge warnings.</div>
+      </div>
+
       <div class="card" style="margin-bottom:12px;">
         <div class="card-title">
           <span>⚡ Multi-Day Octopus Agile Timeline (p/kWh)</span>
@@ -843,7 +896,7 @@
       <div class="card" style="margin-bottom:12px;">
         <div class="card-title">
           <span>🎯 Interactive Post-March 2027 Payback Simulator</span>
-          <span class="small muted">vs 24.5p Fixed No-Solar Baseline</span>
+          <span class="small muted" id="scBaselineLabel">vs 28.0p Fixed No-Solar Baseline</span>
         </div>
         <div class="scen-btns" id="scenBtns"></div>
         <div class="grid-4" style="margin-bottom:0;">
@@ -866,6 +919,28 @@
         <div class="card-title"><span>🩺 System Health &amp; 7-Day Anomaly Check</span></div>
         <div id="healthFlags"></div>
         <div class="chips" id="healthMetaChips" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">
+          <span>🔋 Battery Lifecycle, BMS Limits &amp; Clipping</span>
+          <span class="small muted" id="batLifeBadge">—</span>
+        </div>
+        <div class="grid-4" style="margin-bottom:0;">
+          <div class="card" style="background:var(--bg);"><div class="kpi-label">Lifetime Cycles (EFC)</div><div class="kpi-val c-green" id="hBatEfc">—</div><div class="kpi-sub" id="hBatEfcSub">—</div></div>
+          <div class="card" style="background:var(--bg);"><div class="kpi-label">14-Day DC RTE</div><div class="kpi-val c-cyan" id="hBatRte">—</div><div class="kpi-sub" id="hBatRteSub">ΔSOC-adjusted efficiency</div></div>
+          <div class="card" style="background:var(--bg);"><div class="kpi-label">BMS Current Limits</div><div class="kpi-val c-accent" id="hBmsLim" style="font-size:1.15rem;">—</div><div class="kpi-sub" id="hBmsLimSub">Watch for cold derate</div></div>
+          <div class="card" style="background:var(--bg);"><div class="kpi-label">Est. DNO Clipping</div><div class="kpi-val c-amber" id="hCurtail">—</div><div class="kpi-sub" id="hCurtailSub">SOC ≥ 98% above cap</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">
+          <span>⏱️ Active Inverter Time-of-Use Schedule (Read-Back)</span>
+          <span class="small muted" id="touReadBadge">—</span>
+        </div>
+        <div class="chips" id="touMetaChips" style="margin-top:0;margin-bottom:8px;"></div>
+        <div id="touContent"></div>
       </div>
 
       <div class="grid-2">
@@ -899,13 +974,27 @@
         <div id="smContent"></div>
       </div>
 
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">
+          <span>🔥 Whole-Home Spend &amp; Gas vs. Outside Min Temp</span>
+          <div class="pill-row">
+            <span class="small muted" id="gasTempBadge" style="margin-right:4px;">—</span>
+            <button type="button" class="mini-btn" data-zreset="chartGasTemp" title="Reset zoom">↺</button>
+            <button type="button" class="mini-btn" data-expand="chartGasTemp" title="Full screen chart">⛶</button>
+          </div>
+        </div>
+        <div id="gasTempSummary"></div>
+        <div class="chart-wrap" id="gasTempBox"><canvas id="chartGasTemp"></canvas></div>
+        <div class="no-curve-msg" id="gasTempEmpty">Gas vs. outside temperature chart populates automatically once Bright DCC gas readings sync.</div>
+      </div>
+
       <div class="card">
         <div class="card-title"><span>Recent Inverter Telemetry Snapshots</span></div>
         <div class="tbl-wrap"><table id="tblSnaps"></table></div>
       </div>
     </section>
 
-    <footer class="dash-footer" id="dashFooter">Sunsynk Solar Dashboard v7.1.1 • Stoke-on-Trent</footer>
+    <footer class="dash-footer" id="dashFooter">Sunsynk Solar Dashboard v7.2 • Stoke-on-Trent</footer>
   </main>
 
   <!-- Mobile Fixed Bottom Navigation -->
@@ -1304,7 +1393,7 @@ function renderAll() {
   const meta = HIST.meta || {};
   const subText = `${fmt(meta.pv_kwp, 2)} kWp East/West • ${fmt(meta.bat_kwh, 2)} kWh Battery • ${fmt(meta.inv_kw, 0)} kW Sunsynk • ${meta.location || "Stoke-on-Trent"}`;
   $("sysSub").textContent = subText;
-  $("dashFooter").textContent = `Sunsynk Solar Dashboard v7.1.1 • ${subText} • Synced ${(meta.synced_uk || "").slice(0, 16)} UK`;
+  $("dashFooter").textContent = `Sunsynk Solar Dashboard v7.2 • ${subText} • Synced ${(meta.synced_uk || "").slice(0, 16)} UK`;
 
   const days = (HIST.daily || []).map((x) => x.d);
   if (!SELECTED_DATE || !days.includes(SELECTED_DATE)) {
@@ -2048,6 +2137,50 @@ function renderWeeklyTab() {
     <td>${r.ct_drift != null ? `${Number(r.ct_drift) >= 0 ? "+" : ""}${fmt(r.ct_drift, 1)}%` : "—"}</td>
   </tr>`).join("");
   $("tblWeekly").innerHTML = thead + `<tbody>${tbody}</tbody>`;
+
+  // Solcast Accuracy (Total vs East & West Slope Bias)
+  const scRows = rows.filter((r) => !r.pt && (r.err != null || r.e_err != null || r.w_err != null));
+  if (scRows.length) {
+    $("solcastBiasBox").style.display = "block";
+    $("solcastBiasEmpty").style.display = "none";
+    const validTot = scRows.filter((r) => r.err != null);
+    const validE = scRows.filter((r) => r.e_err != null);
+    const validW = scRows.filter((r) => r.w_err != null);
+    const mean = (arr, k) => arr.length ? arr.reduce((a, x) => a + Number(x[k]), 0) / arr.length : null;
+    const mae = (arr, k) => arr.length ? arr.reduce((a, x) => a + Math.abs(Number(x[k])), 0) / arr.length : null;
+    const bTot = mean(validTot, "err"), mTot = mae(validTot, "err");
+    const bE = mean(validE, "e_err"), bW = mean(validW, "w_err");
+    const bParts = [`${scRows.length} full d`];
+    if (bTot != null) bParts.push(`Bias ${bTot >= 0 ? "+" : ""}${bTot.toFixed(2)} • MAE ${mTot.toFixed(2)}`);
+    if (bE != null && bW != null) bParts.push(`E ${bE >= 0 ? "+" : ""}${bE.toFixed(2)} / W ${bW >= 0 ? "+" : ""}${bW.toFixed(2)}`);
+    $("solcastBiasBadge").textContent = bParts.join(" • ");
+
+    const bDatasets = [];
+    if (validE.length) bDatasets.push({ label: "East Error (kWh)", data: scRows.map((r) => r.e_err), backgroundColor: cssVar("--amber"), borderRadius: 3 });
+    if (validW.length) bDatasets.push({ label: "West Error (kWh)", data: scRows.map((r) => r.w_err), backgroundColor: cssVar("--orange"), borderRadius: 3 });
+    bDatasets.push({ label: "Total Error (kWh)", data: scRows.map((r) => r.err), backgroundColor: cssVar("--cyan"), borderRadius: 3 });
+    if (scRows.some((r) => r.m_err != null)) {
+      bDatasets.push({ type: "line", label: "Morning-Lock Error (kWh)", data: scRows.map((r) => r.m_err), borderColor: cssVar("--purple"), borderWidth: 2, pointRadius: 3, tension: 0.2 });
+    }
+    makeChart("chartSolcastBias", {
+      type: "bar",
+      data: { labels: scRows.map((r) => r.d.slice(5)), datasets: bDatasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 11 } } },
+        scales: {
+          x: { ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+          y: { title: { display: true, text: "Actual − P50 (kWh)", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+        },
+      },
+    }, { zoomable: true, title: "Solcast Accuracy — Actual minus P50 (kWh)" });
+  } else {
+    if (CHARTS["chartSolcastBias"]) { CHARTS["chartSolcastBias"].destroy(); delete CHARTS["chartSolcastBias"]; }
+    $("solcastBiasBadge").textContent = "Awaiting full Solcast days";
+    $("solcastBiasBox").style.display = "none";
+    $("solcastBiasEmpty").style.display = "block";
+  }
 }
 
 function renderMonthlyTab() {
@@ -2154,6 +2287,45 @@ function renderMonthlyTab() {
     </tr>`;
   }).join("");
   $("tblMonthly").innerHTML = thead + `<tbody>${tbody}</tbody>`;
+
+  // Typical 24-Hour Load & East/West PV Profile
+  const hp = HIST.hourly_profile || [];
+  if (hp.length) {
+    $("hourlyProfileBox").style.display = "block";
+    $("hourlyProfileEmpty").style.display = "none";
+    const peakE = hp.reduce((b, x) => ((x.e || 0) > (b.e || 0) ? x : b), hp[0]);
+    const peakW = hp.reduce((b, x) => ((x.w || 0) > (b.w || 0) ? x : b), hp[0]);
+    const peakL = !hideLoad ? hp.reduce((b, x) => ((x.l || 0) > (b.l || 0) ? x : b), hp[0]) : null;
+    const hBits = [`East pk ${peakE.h} (${fmt(peakE.e, 0)}W)`, `West pk ${peakW.h} (${fmt(peakW.w, 0)}W)`];
+    if (peakL && peakL.l != null) hBits.push(`Load pk ${peakL.h} (${fmt(peakL.l, 0)}W)`);
+    $("hourlyProfileBadge").textContent = hBits.join(" • ");
+
+    const hDatasets = [
+      { label: "Avg East PV (W)", data: hp.map((x) => x.e || 0), borderColor: cssVar("--amber"), backgroundColor: "rgba(245, 158, 11, 0.34)", fill: true, stack: "hpv", pointRadius: 0, borderWidth: 1.5, tension: 0.3 },
+      { label: "Avg West PV (W)", data: hp.map((x) => x.w || 0), borderColor: cssVar("--orange"), backgroundColor: "rgba(251, 146, 60, 0.34)", fill: true, stack: "hpv", pointRadius: 0, borderWidth: 1.5, tension: 0.3 },
+    ];
+    if (!hideLoad) {
+      hDatasets.push({ label: "Avg House Load (W)", data: hp.map((x) => x.l || 0), borderColor: cssVar("--accent"), backgroundColor: "transparent", borderWidth: 2.2, pointRadius: 2, tension: 0.28 });
+    }
+    makeChart("chartHourlyProfile", {
+      type: "line",
+      data: { labels: hp.map((x) => x.h), datasets: hDatasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 11 } } },
+        scales: {
+          x: { ticks: { color: cssVar("--muted"), maxTicksLimit: 12 }, grid: { color: cssVar("--grid") } },
+          y: { title: { display: true, text: "Average Watts (W)", color: cssVar("--muted") }, ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+        },
+      },
+    }, { zoomable: false, title: "Typical 24-Hour Load & East/West PV Profile (W)" });
+  } else {
+    if (CHARTS["chartHourlyProfile"]) { CHARTS["chartHourlyProfile"].destroy(); delete CHARTS["chartHourlyProfile"]; }
+    $("hourlyProfileBadge").textContent = "Awaiting v7.1 sync";
+    $("hourlyProfileBox").style.display = "none";
+    $("hourlyProfileEmpty").style.display = "block";
+  }
 }
 
 function renderYearlyTab() {
@@ -2229,12 +2401,12 @@ function renderTariffsTab() {
         <div class="card" style="background:var(--bg);"><div class="kpi-label">Target SOC</div><div class="kpi-val c-green">${fmt(latest.tgt_soc, 0)}%</div><div class="kpi-sub">Need ~${fmt(latest.need_kwh, 1)} kWh from ${fmt(latest.start_soc, 0)}%</div></div>
         <div class="card" style="background:var(--bg);"><div class="kpi-label">Blended PV</div><div class="kpi-val c-amber">${fmt(latest.pv_blend, 2)} kWh</div><div class="kpi-sub">P10–P90: ${fmt(latest.p10, 1)}–${fmt(latest.p90, 1)} (${esc(latest.pv_src)})</div></div>
         <div class="card" style="background:var(--bg);"><div class="kpi-label">Agile Window</div><div class="kpi-val c-accent" style="font-size:1.08rem;">${esc(latest.ag_win)}</div><div class="kpi-sub">${esc(agCostTxt)}</div></div>
-        <div class="card" style="background:var(--bg);"><div class="kpi-label">Flux vs 7p EV</div><div class="kpi-val c-purple" style="font-size:1.12rem;">${fmtGBP(latest.fl_cost)} / ${fmtGBP(latest.ev_cost)}</div><div class="kpi-sub">Targets: Flux ${fmt(latest.fl_soc, 0)}% • EV ${fmt(latest.ev_soc, 0)}%</div></div>
+        <div class="card" style="background:var(--bg);"><div class="kpi-label">Flux vs BG 16p ToU</div><div class="kpi-val c-purple" style="font-size:1.12rem;">${fmtGBP(latest.fl_cost)} / ${fmtGBP(latest.tou_cost ?? latest.ev_cost)}</div><div class="kpi-sub">Targets: Flux ${fmt(latest.fl_soc, 0)}% • BG ${fmt(latest.tou_soc ?? latest.ev_soc, 0)}%</div></div>
       </div>
       <div class="alert-box alert-info" style="margin-bottom:0;"><b>Recommended Action:</b> ${esc(latest.ag_act)} (Expected day/eve load: ${fmt(latest.exp_ld, 1)} kWh)</div>
     </div>`;
 
-    const thead = `<thead><tr><th>Target</th><th>Type</th><th>Exp Load</th><th>PV Blend</th><th>Target SOC</th><th>Grid kWh</th><th>Agile Window</th><th>Agile Avg</th><th>Est Cost</th><th>Flux</th><th>7p EV</th></tr></thead>`;
+    const thead = `<thead><tr><th>Target</th><th>Type</th><th>Exp Load</th><th>PV Blend</th><th>Target SOC</th><th>Grid kWh</th><th>Agile Window</th><th>Agile Avg</th><th>Est Cost</th><th>Flux</th><th>BG 16p</th></tr></thead>`;
     const tbody = adv.slice().reverse().map((r) => `<tr>
       <td><b>${esc(r.dt)}</b></td>
       <td>${esc(r.day_type)}</td>
@@ -2246,12 +2418,63 @@ function renderTariffsTab() {
       <td>${r.ag_avg != null ? fmt(r.ag_avg, 2) + "p" : "—"}</td>
       <td>${fmtGBP(r.ag_cost)}</td>
       <td>${fmtGBP(r.fl_cost)}</td>
-      <td>${fmtGBP(r.ev_cost)}</td>
+      <td>${fmtGBP(r.tou_cost ?? r.ev_cost)}</td>
     </tr>`).join("");
     $("tblAdvisor").innerHTML = thead + `<tbody>${tbody}</tbody>`;
   } else {
     hero.innerHTML = `<div class="alert-box alert-info">No Charge Advisor entries yet — they populate automatically after each logger sync.</div>`;
     $("tblAdvisor").innerHTML = "";
+  }
+
+  // 48-Hour UK Wind & Agile Plunge Outlook (National Grid ST4)
+  const wf = HIST.wind_forecast || {};
+  const wfDays = wf.days || [];
+  const wfSlots = wf.slots || [];
+  if (wfDays.length || wfSlots.length) {
+    $("windBadge").textContent = `Region ${wf.postcode || "ST4"} • National Grid 48h Mix`;
+    $("windDayCards").innerHTML = wfDays.map((wd) => {
+      const valCls = wd.level === "high" ? "c-green" : wd.level === "med" ? "c-cyan" : "c-amber";
+      return `<div class="wind-pill ${esc(wd.level || "low")}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span class="kpi-label">${esc(wd.d)}</span>
+          <span class="${valCls}" style="font-weight:800;font-size:0.86rem;">Avg ${fmt(wd.avg_wind, 0)}% • Pk ${fmt(wd.max_wind, 0)}%</span>
+        </div>
+        <div class="small" style="font-weight:700;">${esc(wd.outlook)}</div>
+      </div>`;
+    }).join("");
+    if (wfSlots.length) {
+      $("windChartBox").style.display = "block";
+      $("windEmpty").style.display = "none";
+      makeChart("chartWindForecast", {
+        type: "line",
+        data: {
+          labels: wfSlots.map((s) => `${s.d.slice(5)} ${s.t}`),
+          datasets: [
+            { label: "UK Wind Share (%)", data: wfSlots.map((s) => s.wind), borderColor: cssVar("--cyan"), backgroundColor: "rgba(6, 182, 212, 0.22)", fill: true, borderWidth: 2.2, pointRadius: 0, tension: 0.3, yAxisID: "y" },
+            { label: "Grid CO₂ (g/kWh)", data: wfSlots.map((s) => s.co2), borderColor: cssVar("--amber"), borderDash: [4, 3], borderWidth: 1.6, pointRadius: 0, tension: 0.25, yAxisID: "y1" },
+          ],
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: cssVar("--text"), boxWidth: 11 } } },
+          scales: {
+            x: { ticks: { color: cssVar("--muted"), maxTicksLimit: 10 }, grid: { color: cssVar("--grid") } },
+            y: { position: "left", min: 0, max: 100, title: { display: true, text: "Wind %", color: cssVar("--cyan") }, ticks: { color: cssVar("--cyan") }, grid: { color: cssVar("--grid") } },
+            y1: { position: "right", title: { display: true, text: "CO₂ g/kWh", color: cssVar("--amber") }, ticks: { color: cssVar("--amber") }, grid: { drawOnChartArea: false } },
+          },
+        },
+      }, { zoomable: true, title: "48-Hour UK Wind Generation % & Grid CO₂ Forecast" });
+    } else {
+      $("windChartBox").style.display = "none";
+      $("windEmpty").style.display = "none";
+    }
+  } else {
+    if (CHARTS["chartWindForecast"]) { CHARTS["chartWindForecast"].destroy(); delete CHARTS["chartWindForecast"]; }
+    $("windBadge").textContent = "Awaiting v7.1 sync";
+    $("windDayCards").innerHTML = "";
+    $("windChartBox").style.display = "none";
+    $("windEmpty").style.display = "block";
   }
 
   // Multi-Day Agile Timeline (Zoomable X-Axis)
@@ -2365,7 +2588,9 @@ function renderPaybackSimulator(ann) {
   const r = ann[SELECTED_SCENARIO];
   const meta = HIST.meta || {};
   const sysCost = Number(meta.system_cost || 11153);
-  const noSolar = Number(meta.nosolar_annual_gbp || 1619);
+  const noSolar = Number(meta.nosolar_annual_gbp || 1749);
+  const noSolarRateP = meta.nosolar_rate_p != null ? fmt(meta.nosolar_rate_p, 1) : "28.0";
+  $("scBaselineLabel").textContent = `vs ${noSolarRateP}p Fixed No-Solar Baseline (${fmtGBP(noSolar)}/yr)`;
   const annSave = Math.max(1, noSolar - Number(r.net || 0));
   const simpleYrs = sysCost / annSave;
 
@@ -2416,6 +2641,55 @@ function renderHealthTab() {
   if (lastS.pv_ev != null) mChips.push(`<span class="chip">☀️ Strings E ${fmt(lastS.pv_ev, 0)}V • W ${fmt(lastS.pv_wv, 0)}V</span>`);
   if (meta.pvgis_source) mChips.push(`<span class="chip">🛰️ ${esc(meta.pvgis_source)}</span>`);
   $("healthMetaChips").innerHTML = mChips.join("");
+
+  // Battery Lifecycle, BMS Current Limits & DNO Clipping
+  const efc = meta.bat_efc;
+  const rte14 = meta.bat_rte_14d;
+  const curt = meta.curtail_tot;
+  $("hBatEfc").textContent = efc != null ? `${fmt(efc, 2)} cyc` : "—";
+  $("hBatEfcSub").textContent = (meta.bat_tot_dis != null && meta.bat_tot_chg != null)
+    ? `Dis ${fmt(meta.bat_tot_dis, 1)} / Chg ${fmt(meta.bat_tot_chg, 1)} kWh`
+    : "Cumulative discharge / capacity";
+  $("hBatRte").textContent = rte14 != null ? `${fmt(rte14, 1)}%` : "—";
+  $("hBatRteSub").textContent = rte14 != null ? "Rolling 14d ΔSOC-adjusted" : "Needs >2 kWh throughput";
+
+  const latestBmsSnap = snaps.slice().reverse().find((s) => s.bat_max_chg_a != null || s.bat_max_dis_a != null);
+  if (latestBmsSnap) {
+    const cA = latestBmsSnap.bat_max_chg_a, dA = latestBmsSnap.bat_max_dis_a;
+    $("hBmsLim").textContent = `Chg ${cA != null ? fmt(cA, 0) + "A" : "—"} / Dis ${dA != null ? fmt(dA, 0) + "A" : "—"}`;
+    const derated = (cA != null && cA < 45);
+    $("hBmsLim").className = "kpi-val " + (derated ? "c-amber" : "c-accent");
+    $("hBmsLimSub").textContent = derated ? "Cold-temp charge derate active" : `Read ${latestBmsSnap.date.slice(5)} ${latestBmsSnap.time}`;
+  } else {
+    $("hBmsLim").textContent = "Nominal";
+    $("hBmsLimSub").textContent = lastS.bat_t != null ? `Bat ${fmt(lastS.bat_t, 0)}°C • Awaiting BMS cap` : "Awaiting BMS read";
+  }
+  $("hCurtail").textContent = curt != null ? `${fmt(curt, 2)} kWh` : "0.00 kWh";
+  $("hCurtailSub").textContent = (curt || 0) > 0.5 ? "G99 upgrade worth reviewing" : "No significant clipping yet";
+  $("batLifeBadge").textContent = `Pack ${fmt(meta.bat_kwh || 10.64, 2)} kWh • Floor ${fmt(meta.bat_min_soc || 20, 0)}%`;
+
+  // Active Inverter Time-of-Use Schedule (Read-Back)
+  const tou = HIST.tou_schedule;
+  if (tou && Array.isArray(tou.slots) && tou.slots.length) {
+    $("touReadBadge").textContent = `Read ${(tou.read_at_uk || "").slice(0, 16)} UK`;
+    const tChips = [];
+    if (tou.sys_work_mode) tChips.push(`<span class="chip chip-cyan">Mode: ${esc(tou.sys_work_mode)}</span>`);
+    if (tou.solar_sell != null) tChips.push(`<span class="chip">Solar Sell: ${esc(String(tou.solar_sell))}</span>`);
+    if (tou.max_sell_w != null) tChips.push(`<span class="chip">Max Sell: ${fmt(tou.max_sell_w, 0)}W</span>`);
+    $("touMetaChips").innerHTML = tChips.join("");
+    const touRows = tou.slots.map((sl) => `<tr>
+      <td><b>Slot ${sl.slot}</b></td>
+      <td>${esc(sl.time || "—")}</td>
+      <td class="c-green"><b>${sl.cap != null ? sl.cap + "%" : "—"}</b></td>
+      <td><span class="status-pill ${sl.grid_chg ? "on" : "off"}">${sl.grid_chg ? "GRID CHG ON" : "OFF"}</span></td>
+      <td>${sl.max_w != null ? fmt(sl.max_w, 0) + " W" : "—"}</td>
+    </tr>`).join("");
+    $("touContent").innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Slot</th><th>Time</th><th>Target SOC</th><th>Grid Charge</th><th>Max Power</th></tr></thead><tbody>${touRows}</tbody></table></div>`;
+  } else {
+    $("touReadBadge").textContent = "Awaiting v7.1 read-back";
+    $("touMetaChips").innerHTML = "";
+    $("touContent").innerHTML = `<div class="alert-box alert-info" style="margin-bottom:0;">Run <code>sunsynk_logger.py</code> v7.1+ to read back your Sunsynk's live System Mode and 6 Time-of-Use slots for peace-of-mind verification.</div>`;
+  }
 
   // Voltages & Temps Charts (Zoomable X-Axis)
   if (snaps.length) {
@@ -2512,11 +2786,74 @@ function renderHealthTab() {
         <td>${d.ct_day != null ? `${Number(d.ct_day) >= 0 ? "+" : ""}${fmt(d.ct_day, 1)}%` : "—"}</td>
         <td>${d.ct_night != null ? `${Number(d.ct_night) >= 0 ? "+" : ""}${fmt(d.ct_night, 1)}%` : "—"}</td>
         <td>${r.gas != null ? fmt(r.gas, 1) : "—"}</td>
+        <td>${d.gas_gbp != null ? fmtGBP(d.gas_gbp) : "—"}</td>
+        <td><b>${d.tot_gbp != null ? fmtGBP(d.tot_gbp) : "—"}</b></td>
         <td>${r.slots != null ? r.slots : "—"}</td>
       </tr>`;
     }).join("");
 
-    $("smContent").innerHTML = summaryHtml + `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Sunsynk Imp</th><th>DCC Imp</th><th>Drift %</th><th>Day %</th><th>Night %</th><th>Gas kWh</th><th>Slots</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+    $("smContent").innerHTML = summaryHtml + `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Sunsynk Imp</th><th>DCC Imp</th><th>Drift %</th><th>Day %</th><th>Night %</th><th>Gas kWh</th><th>Gas £</th><th>Total £</th><th>Slots</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+  }
+
+  // Whole-Home Energy Spend & Gas vs. Outside Min Temp Chart
+  const gRateP = meta.gas_rate_p != null ? Number(meta.gas_rate_p) : 4.21;
+  const gScP = meta.gas_sc_p != null ? Number(meta.gas_sc_p) : 51.07;
+  const gasDays = (HIST.daily || []).filter((d) => d.gas != null && Number(d.gas) > 0.1).slice(-30);
+  if (gasDays.length) {
+    $("gasTempBox").style.display = "block";
+    $("gasTempEmpty").style.display = "none";
+    const calcGasGbp = (d) => d.gas_gbp != null ? Number(d.gas_gbp) : (Number(d.gas) * (gRateP / 100) + (gScP / 100));
+    const totGasKwh = gasDays.reduce((a, d) => a + Number(d.gas), 0);
+    const totGasGbp = gasDays.reduce((a, d) => a + calcGasGbp(d), 0);
+    const withTot = gasDays.filter((d) => d.tot_gbp != null);
+    const avgTotGbp = withTot.length ? withTot.reduce((a, d) => a + Number(d.tot_gbp), 0) / withTot.length : null;
+    $("gasTempBadge").textContent = `${gasDays.length} days • Gas @ ${gRateP.toFixed(2)}p + ${gScP.toFixed(2)}p/d`;
+    $("gasTempSummary").innerHTML = `<div class="grid-3" style="margin-bottom:10px;">
+      <div class="card" style="background:var(--bg);"><div class="kpi-label">Avg Whole-Home / Day</div><div class="kpi-val c-purple">${avgTotGbp != null ? fmtGBP(avgTotGbp) : "—"}</div><div class="kpi-sub">Combined Elec + Gas (incl. SCs)</div></div>
+      <div class="card" style="background:var(--bg);"><div class="kpi-label">Avg Gas Cost / Day</div><div class="kpi-val c-orange">${fmtGBP(totGasGbp / gasDays.length)}</div><div class="kpi-sub">${fmt(totGasKwh / gasDays.length, 1)} kWh/day avg</div></div>
+      <div class="card" style="background:var(--bg);"><div class="kpi-label">Logged Gas Total</div><div class="kpi-val c-amber">${fmt(totGasKwh, 0)} kWh</div><div class="kpi-sub">${fmtGBP(totGasGbp)} across ${gasDays.length} days</div></div>
+    </div>`;
+
+    makeChart("chartGasTemp", {
+      type: "bar",
+      data: {
+        labels: gasDays.map((d) => d.d.slice(5)),
+        datasets: [
+          { label: "Gas Used (kWh)", data: gasDays.map((d) => Number(d.gas)), backgroundColor: "rgba(251, 146, 60, 0.78)", borderRadius: 4, yAxisID: "y" },
+          { type: "line", label: "Outside Min Temp (°C)", data: gasDays.map((d) => d.tmin), borderColor: cssVar("--cyan"), borderWidth: 2.3, pointRadius: 3, tension: 0.25, yAxisID: "y1" },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { labels: { color: cssVar("--text"), boxWidth: 11 } },
+          tooltip: {
+            callbacks: {
+              afterBody(items) {
+                if (!items || !items.length) return "";
+                const d = gasDays[items[0].dataIndex];
+                if (!d) return "";
+                const lines = [`Gas Cost: ${fmtGBP(calcGasGbp(d))}`];
+                if (d.tot_gbp != null) lines.push(`Total Elec+Gas: ${fmtGBP(d.tot_gbp)}`);
+                return lines;
+              },
+            },
+          },
+        },
+        scales: {
+          x: { ticks: { color: cssVar("--muted") }, grid: { color: cssVar("--grid") } },
+          y: { position: "left", title: { display: true, text: "Gas (kWh)", color: cssVar("--orange") }, ticks: { color: cssVar("--orange") }, grid: { color: cssVar("--grid") } },
+          y1: { position: "right", title: { display: true, text: "Min Temp (°C)", color: cssVar("--cyan") }, ticks: { color: cssVar("--cyan") }, grid: { drawOnChartArea: false } },
+        },
+      },
+    }, { zoomable: true, title: "Whole-Home Gas Demand (kWh) vs. Outside Min Temp (°C)" });
+  } else {
+    if (CHARTS["chartGasTemp"]) { CHARTS["chartGasTemp"].destroy(); delete CHARTS["chartGasTemp"]; }
+    $("gasTempBadge").textContent = "Awaiting Bright gas data";
+    $("gasTempSummary").innerHTML = "";
+    $("gasTempBox").style.display = "none";
+    $("gasTempEmpty").style.display = "block";
   }
 }
 
