@@ -9,7 +9,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@3.1.0/dist/chartjs-plugin-zoom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
   <style>
     :root[data-theme="dark"] {
       --bg: #0b1120;
@@ -245,7 +246,7 @@
     .c-purple { color: var(--purple); }
     .c-cyan { color: var(--cyan); }
 
-    /* Live Hero Card & Sunsynk Power Flow SVG */
+    /* Live Hero Card & Responsive Native-HTML Power Flow Diagram */
     .flow-card {
       background: linear-gradient(145deg, var(--card) 0%, var(--card2) 100%);
       border: 1px solid var(--border); border-radius: 16px;
@@ -253,31 +254,96 @@
     }
     .live-top {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    .flow-svg-wrap { width: 100%; max-width: 680px; margin: 2px auto 6px; }
-    .flow-svg { width: 100%; height: auto; display: block; overflow: visible; }
-    .flow-node { fill: var(--bg); stroke: var(--border); stroke-width: 1.6; transition: stroke 0.25s ease; }
-    .flow-node.inv { fill: var(--card2); stroke: var(--accent); stroke-width: 2; }
-    .flow-node.active-amber { stroke: var(--amber); }
-    .flow-node.active-green { stroke: var(--green); }
-    .flow-node.active-orange { stroke: var(--orange); }
-    .flow-node.active-accent { stroke: var(--accent); }
-    .flow-label { fill: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-    .flow-val { fill: var(--text); font-size: 20px; font-weight: 800; }
-    .flow-sub { fill: var(--muted); font-size: 11px; font-weight: 600; }
-    .flow-track { fill: none; stroke: var(--border); stroke-width: 3.5; stroke-linecap: round; opacity: 0.55; }
-    .flow-stream { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 8 14; opacity: 0; transition: opacity 0.3s; }
+    .flow-stage {
+      position: relative; width: 100%; max-width: 680px; margin: 4px auto 8px;
+    }
+    .flow-lines {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; overflow: visible; z-index: 1;
+    }
+    .flow-grid {
+      position: relative; z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "solar grid"
+        "inv   inv"
+        "bat   home";
+      gap: 20px 12px;
+      align-items: stretch;
+    }
+    @media (min-width: 640px) {
+      .flow-grid {
+        grid-template-columns: 1fr 34px 124px 34px 1fr;
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+          ".   solar solar solar ."
+          "bat .     inv   .     grid"
+          ".   home  home  home  .";
+        gap: 26px 0;
+        align-items: center;
+      }
+    }
+    .fn-card {
+      background: var(--bg); border: 1.6px solid var(--border); border-radius: 14px;
+      padding: 10px 11px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      min-width: 0;
+    }
+    .fn-solar { grid-area: solar; }
+    .fn-grid  { grid-area: grid; }
+    .fn-bat   { grid-area: bat; }
+    .fn-home  { grid-area: home; }
+    .fn-inv   {
+      grid-area: inv; justify-self: center; align-self: center;
+      background: var(--card2); border: 2px solid var(--accent); border-radius: 16px;
+      padding: 8px 16px; min-width: 128px;
+      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35);
+      animation: invGlow 2.8s ease-out infinite;
+    }
+    @keyframes invGlow {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.38); }
+      70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .fn-card.active-amber { border-color: var(--amber); box-shadow: 0 0 14px rgba(245, 158, 11, 0.14); }
+    .fn-card.active-green { border-color: var(--green); box-shadow: 0 0 14px rgba(34, 197, 94, 0.14); }
+    .fn-card.active-orange { border-color: var(--orange); box-shadow: 0 0 14px rgba(251, 146, 60, 0.14); }
+    .fn-card.active-accent { border-color: var(--accent); box-shadow: 0 0 14px rgba(56, 189, 248, 0.14); }
+
+    .fn-label {
+      font-size: 0.72rem; font-weight: 800; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.15;
+    }
+    .fn-val {
+      font-size: 1.48rem; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums; margin: 2px 0;
+    }
+    @media (min-width: 640px) { .fn-val { font-size: 1.56rem; } }
+    .fn-inv .fn-val { font-size: 1.05rem; margin: 1px 0; color: var(--text); }
+    .fn-sub {
+      font-size: 0.74rem; color: var(--muted); font-weight: 600; line-height: 1.25;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .fn-soc-row {
+      display: flex; align-items: center; gap: 6px; width: 100%; max-width: 146px; margin: 2px 0;
+    }
+    .fn-soc-track {
+      flex: 1; height: 8px; border-radius: 999px; background: var(--card2);
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .fn-soc-fill { height: 100%; border-radius: 999px; width: 0%; transition: width 0.4s ease; background: var(--green); }
+    .fn-soc-pct { font-size: 0.78rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .flow-track { fill: none; stroke: var(--border); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; }
+    .flow-stream { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 8 14; opacity: 0; transition: opacity 0.3s; }
     .flow-stream.fwd { opacity: 1; animation: flowFwd var(--spd, 1.4s) linear infinite; }
     .flow-stream.rev { opacity: 1; animation: flowRev var(--spd, 1.4s) linear infinite; }
     @keyframes flowFwd { from { stroke-dashoffset: 44; } to { stroke-dashoffset: 0; } }
     @keyframes flowRev { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 44; } }
-    .inv-ring { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0.35; }
-    .inv-ring.live { animation: ringPulse 2.6s ease-out infinite; transform-origin: 340px 185px; }
-    @keyframes ringPulse {
-      0% { transform: scale(0.95); opacity: 0.55; }
-      100% { transform: scale(1.22); opacity: 0; }
-    }
 
     /* High-Signal Live Chips */
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -460,64 +526,62 @@
           <div class="small muted" id="houseImgHint" style="display:none;padding:18px 10px;"></div>
         </div>
 
-        <div class="flow-svg-wrap" id="flowSvgWrap">
-          <svg class="flow-svg" viewBox="0 0 680 370" role="img" aria-label="Live Solar, Battery, Grid and Home Power Flow">
-            <path class="flow-track" d="M 340 102 L 340 144" />
-            <path class="flow-track" d="M 340 226 L 340 268" />
-            <path class="flow-track" d="M 294 185 L 204 185" />
-            <path class="flow-track" d="M 476 185 L 386 185" />
+        <div class="flow-stage" id="flowSvgWrap" role="region" aria-label="Live Solar, Battery, Grid and Home Power Flow">
+          <svg class="flow-lines" id="flowLinesSvg" aria-hidden="true">
+            <path id="trSolar" class="flow-track" />
+            <path id="trBat" class="flow-track" />
+            <path id="trGrid" class="flow-track" />
+            <path id="trHome" class="flow-track" />
+            <path id="stSolar" class="flow-stream" stroke="var(--amber)" />
+            <path id="stBat" class="flow-stream" stroke="var(--green)" />
+            <path id="stGrid" class="flow-stream" stroke="var(--orange)" />
+            <path id="stHome" class="flow-stream" stroke="var(--accent)" />
+          </svg>
 
-            <path id="stSolar" class="flow-stream" stroke="var(--amber)" d="M 340 102 L 340 144" />
-            <path id="stHome" class="flow-stream" stroke="var(--accent)" d="M 340 226 L 340 268" />
-            <path id="stBat" class="flow-stream" stroke="var(--green)" d="M 294 185 L 204 185" />
-            <path id="stGrid" class="flow-stream" stroke="var(--orange)" d="M 476 185 L 386 185" />
-
+          <div class="flow-grid" id="flowGrid">
             <!-- SOLAR PV -->
-            <g transform="translate(220, 8)">
-              <rect id="ndSolar" class="flow-node" x="0" y="0" width="240" height="92" rx="16" />
-              <text class="flow-label" x="120" y="23" text-anchor="middle">☀️ SOLAR PV</text>
-              <text id="livePV" class="flow-val" x="120" y="52" text-anchor="middle" fill="var(--amber)">— W</text>
-              <text id="livePVSplit" class="flow-sub" x="120" y="72" text-anchor="middle">E — W • W — W</text>
-              <text id="livePVToday" class="flow-sub" x="120" y="86" text-anchor="middle"></text>
-            </g>
-
-            <!-- SUNSYNK HUB -->
-            <circle id="invRing" class="inv-ring live" cx="340" cy="185" r="46" />
-            <rect class="flow-node inv" x="294" y="144" width="92" height="82" rx="18" />
-            <text class="flow-label" x="340" y="169" text-anchor="middle" fill="var(--accent)">SUNSYNK</text>
-            <text class="flow-val" x="340" y="194" text-anchor="middle" style="font-size:15px;">8 kW</text>
-            <text id="invTempMini" class="flow-sub" x="340" y="213" text-anchor="middle">—°C</text>
-
-            <!-- BATTERY -->
-            <g transform="translate(10, 125)">
-              <rect id="ndBat" class="flow-node" x="0" y="0" width="192" height="120" rx="16" />
-              <text class="flow-label" x="96" y="23" text-anchor="middle">🔋 BATTERY</text>
-              <rect x="20" y="33" width="112" height="11" rx="5.5" fill="var(--card2)" stroke="var(--border)" stroke-width="1" />
-              <rect id="batSocBar" x="21" y="34" width="0" height="9" rx="4.5" fill="var(--green)" />
-              <text id="liveBatPct" class="flow-sub" x="138" y="42.5" text-anchor="start" style="font-weight:700;">—%</text>
-              <text id="liveBat" class="flow-val" x="96" y="72" text-anchor="middle" fill="var(--green)">— W</text>
-              <text id="liveBatSub" class="flow-sub" x="96" y="92" text-anchor="middle">Standby</text>
-              <text id="liveBatVolt" class="flow-sub" x="96" y="108" text-anchor="middle">— V • —°C</text>
-            </g>
+            <div class="fn-card fn-solar" id="ndSolar">
+              <div class="fn-label">☀️ Solar PV</div>
+              <div class="fn-val c-amber" id="livePV">— W</div>
+              <div class="fn-sub" id="livePVSplit">E — W • W — W</div>
+              <div class="fn-sub" id="livePVToday">Today: — kWh</div>
+            </div>
 
             <!-- GRID -->
-            <g transform="translate(478, 125)">
-              <rect id="ndGrid" class="flow-node" x="0" y="0" width="192" height="120" rx="16" />
-              <text class="flow-label" x="96" y="23" text-anchor="middle">🔌 GRID</text>
-              <text id="liveGridDir" class="flow-sub" x="96" y="42" text-anchor="middle">Standby</text>
-              <text id="liveGrid" class="flow-val" x="96" y="72" text-anchor="middle" fill="var(--orange)">— W</text>
-              <text id="liveGridSub" class="flow-sub" x="96" y="92" text-anchor="middle">— V • — Hz</text>
-              <text id="liveGridToday" class="flow-sub" x="96" y="108" text-anchor="middle">Today: — kWh</text>
-            </g>
+            <div class="fn-card fn-grid" id="ndGrid">
+              <div class="fn-label">🔌 Grid</div>
+              <div class="fn-val c-orange" id="liveGrid">— W</div>
+              <div class="fn-sub" id="liveGridDir">Standby</div>
+              <div class="fn-sub" id="liveGridSub">— V • — Hz</div>
+              <div class="fn-sub" id="liveGridToday">Today: — kWh</div>
+            </div>
+
+            <!-- CENTER HUB: SUNSYNK -->
+            <div class="fn-card fn-inv" id="ndInv">
+              <div class="fn-label" style="color:var(--accent);">Sunsynk</div>
+              <div class="fn-val">8 kW</div>
+              <div class="fn-sub" id="invTempMini">—°C</div>
+            </div>
+
+            <!-- BATTERY -->
+            <div class="fn-card fn-bat" id="ndBat">
+              <div class="fn-label">🔋 Battery</div>
+              <div class="fn-soc-row">
+                <div class="fn-soc-track"><div class="fn-soc-fill" id="batSocBar"></div></div>
+                <span class="fn-soc-pct" id="liveBatPct">—%</span>
+              </div>
+              <div class="fn-val c-green" id="liveBat">— W</div>
+              <div class="fn-sub" id="liveBatSub">Standby</div>
+              <div class="fn-sub" id="liveBatVolt">— V • —°C</div>
+            </div>
 
             <!-- HOME LOAD -->
-            <g transform="translate(220, 270)">
-              <rect id="ndHome" class="flow-node" x="0" y="0" width="240" height="92" rx="16" />
-              <text class="flow-label" x="120" y="23" text-anchor="middle">🏠 HOME LOAD</text>
-              <text id="liveLoad" class="flow-val" x="120" y="53" text-anchor="middle" fill="var(--accent)">— W</text>
-              <text id="liveLoadToday" class="flow-sub" x="120" y="74" text-anchor="middle">Today: — kWh</text>
-            </g>
-          </svg>
+            <div class="fn-card fn-home" id="ndHome">
+              <div class="fn-label">🏠 Home Load</div>
+              <div class="fn-val c-accent" id="liveLoad">— W</div>
+              <div class="fn-sub" id="liveLoadToday">Today: — kWh</div>
+            </div>
+          </div>
         </div>
 
         <div class="pacing-wrap" id="solcastPacing" style="display:none;">
@@ -841,7 +905,7 @@
       </div>
     </section>
 
-    <footer class="dash-footer" id="dashFooter">Sunsynk Solar Dashboard v7.1 • Stoke-on-Trent</footer>
+    <footer class="dash-footer" id="dashFooter">Sunsynk Solar Dashboard v7.1.1 • Stoke-on-Trent</footer>
   </main>
 
   <!-- Mobile Fixed Bottom Navigation -->
@@ -1240,7 +1304,7 @@ function renderAll() {
   const meta = HIST.meta || {};
   const subText = `${fmt(meta.pv_kwp, 2)} kWp East/West • ${fmt(meta.bat_kwh, 2)} kWh Battery • ${fmt(meta.inv_kw, 0)} kW Sunsynk • ${meta.location || "Stoke-on-Trent"}`;
   $("sysSub").textContent = subText;
-  $("dashFooter").textContent = `Sunsynk Solar Dashboard v7.1 • ${subText} • Synced ${(meta.synced_uk || "").slice(0, 16)} UK`;
+  $("dashFooter").textContent = `Sunsynk Solar Dashboard v7.1.1 • ${subText} • Synced ${(meta.synced_uk || "").slice(0, 16)} UK`;
 
   const days = (HIST.daily || []).map((x) => x.d);
   if (!SELECTED_DATE || !days.includes(SELECTED_DATE)) {
@@ -1279,6 +1343,7 @@ function switchPrimaryTab(tabName) {
   // Resize visible charts so hidden tabs render crisply when revealed
   requestAnimationFrame(() => {
     Object.values(CHARTS).forEach((ch) => { if (ch && ch.resize) ch.resize(); });
+    if (tabName === "live") layoutFlowLines();
   });
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -1330,7 +1395,91 @@ function setFlowStream(id, dir, watts, colorVar) {
 function setNodeHighlight(id, activeCls) {
   const el = $(id);
   if (!el) return;
-  el.className.baseVal = activeCls ? `flow-node ${activeCls}` : "flow-node";
+  el.classList.remove("active-amber", "active-green", "active-orange", "active-accent");
+  if (activeCls) el.classList.add(activeCls);
+}
+
+function layoutFlowLines() {
+  const stage = $("flowSvgWrap");
+  const svg = $("flowLinesSvg");
+  if (!stage || !svg || stage.style.display === "none") return;
+  const sr = stage.getBoundingClientRect();
+  if (sr.width < 40 || sr.height < 40) return;
+
+  const box = (id) => {
+    const r = $(id).getBoundingClientRect();
+    return {
+      l: r.left - sr.left,
+      r: r.right - sr.left,
+      t: r.top - sr.top,
+      b: r.bottom - sr.top,
+      w: r.width,
+      h: r.height,
+      cx: (r.left + r.right) / 2 - sr.left,
+      cy: (r.top + r.bottom) / 2 - sr.top,
+    };
+  };
+
+  const s = box("ndSolar"), g = box("ndGrid"), b = box("ndBat"), h = box("ndHome"), inv = box("ndInv");
+  svg.setAttribute("viewBox", `0 0 ${sr.width.toFixed(1)} ${sr.height.toFixed(1)}`);
+
+  const setP = (trId, stId, d) => {
+    $(trId).setAttribute("d", d);
+    $(stId).setAttribute("d", d);
+  };
+
+  const isTwoByTwo = Math.abs(s.t - g.t) < 20;
+  if (isTwoByTwo) {
+    // Mobile 2x2 + center hub: smooth rounded orthogonal elbows
+    const y1 = inv.t + inv.h * 0.34;
+    const y2 = inv.t + inv.h * 0.66;
+
+    // Solar -> Inv (fwd = down then right into inv left)
+    const dxS = inv.l - s.cx;
+    const dyS = y1 - s.b;
+    if (dxS >= 6 && dyS >= 6) {
+      const r = Math.min(12, dxS - 1, dyS - 1);
+      setP("trSolar", "stSolar", `M ${s.cx.toFixed(1)} ${s.b.toFixed(1)} L ${s.cx.toFixed(1)} ${(y1 - r).toFixed(1)} Q ${s.cx.toFixed(1)} ${y1.toFixed(1)} ${(s.cx + r).toFixed(1)} ${y1.toFixed(1)} L ${inv.l.toFixed(1)} ${y1.toFixed(1)}`);
+    } else {
+      setP("trSolar", "stSolar", `M ${s.cx.toFixed(1)} ${s.b.toFixed(1)} L ${s.cx.toFixed(1)} ${inv.t.toFixed(1)}`);
+    }
+
+    // Inv <-> Battery (fwd = left then down into bat top = charging; rev = discharging)
+    const dxB = inv.l - b.cx;
+    const dyB = b.t - y2;
+    if (dxB >= 6 && dyB >= 6) {
+      const r = Math.min(12, dxB - 1, dyB - 1);
+      setP("trBat", "stBat", `M ${inv.l.toFixed(1)} ${y2.toFixed(1)} L ${(b.cx + r).toFixed(1)} ${y2.toFixed(1)} Q ${b.cx.toFixed(1)} ${y2.toFixed(1)} ${b.cx.toFixed(1)} ${(y2 + r).toFixed(1)} L ${b.cx.toFixed(1)} ${b.t.toFixed(1)}`);
+    } else {
+      setP("trBat", "stBat", `M ${b.cx.toFixed(1)} ${inv.b.toFixed(1)} L ${b.cx.toFixed(1)} ${b.t.toFixed(1)}`);
+    }
+
+    // Grid <-> Inv (fwd = down then left into inv right = importing; rev = exporting)
+    const dxG = g.cx - inv.r;
+    const dyG = y1 - g.b;
+    if (dxG >= 6 && dyG >= 6) {
+      const r = Math.min(12, dxG - 1, dyG - 1);
+      setP("trGrid", "stGrid", `M ${g.cx.toFixed(1)} ${g.b.toFixed(1)} L ${g.cx.toFixed(1)} ${(y1 - r).toFixed(1)} Q ${g.cx.toFixed(1)} ${y1.toFixed(1)} ${(g.cx - r).toFixed(1)} ${y1.toFixed(1)} L ${inv.r.toFixed(1)} ${y1.toFixed(1)}`);
+    } else {
+      setP("trGrid", "stGrid", `M ${g.cx.toFixed(1)} ${g.b.toFixed(1)} L ${g.cx.toFixed(1)} ${inv.t.toFixed(1)}`);
+    }
+
+    // Inv -> Home (fwd = right then down into home top)
+    const dxH = h.cx - inv.r;
+    const dyH = h.t - y2;
+    if (dxH >= 6 && dyH >= 6) {
+      const r = Math.min(12, dxH - 1, dyH - 1);
+      setP("trHome", "stHome", `M ${inv.r.toFixed(1)} ${y2.toFixed(1)} L ${(h.cx - r).toFixed(1)} ${y2.toFixed(1)} Q ${h.cx.toFixed(1)} ${y2.toFixed(1)} ${h.cx.toFixed(1)} ${(y2 + r).toFixed(1)} L ${h.cx.toFixed(1)} ${h.t.toFixed(1)}`);
+    } else {
+      setP("trHome", "stHome", `M ${h.cx.toFixed(1)} ${inv.b.toFixed(1)} L ${h.cx.toFixed(1)} ${h.t.toFixed(1)}`);
+    }
+  } else {
+    // Desktop classic cross layout: crisp straight vertical/horizontal connectors
+    setP("trSolar", "stSolar", `M ${inv.cx.toFixed(1)} ${s.b.toFixed(1)} L ${inv.cx.toFixed(1)} ${inv.t.toFixed(1)}`);
+    setP("trBat",   "stBat",   `M ${inv.l.toFixed(1)} ${inv.cy.toFixed(1)} L ${b.r.toFixed(1)} ${inv.cy.toFixed(1)}`);
+    setP("trGrid",  "stGrid",  `M ${g.l.toFixed(1)} ${inv.cy.toFixed(1)} L ${inv.r.toFixed(1)} ${inv.cy.toFixed(1)}`);
+    setP("trHome",  "stHome",  `M ${inv.cx.toFixed(1)} ${inv.b.toFixed(1)} L ${inv.cx.toFixed(1)} ${h.t.toFixed(1)}`);
+  }
 }
 
 function updateFlowModeUI() {
@@ -1396,8 +1545,8 @@ function renderLiveStrip() {
 
   // Battery node + ETA
   const socClamp = soc != null ? Math.max(0, Math.min(100, soc)) : 0;
-  $("batSocBar").setAttribute("width", (socClamp * 1.1).toFixed(1));
-  $("batSocBar").setAttribute("fill", socClamp <= 15 ? "var(--red)" : socClamp <= 30 ? "var(--amber)" : "var(--green)");
+  $("batSocBar").style.width = `${socClamp.toFixed(1)}%`;
+  $("batSocBar").style.background = socClamp <= 15 ? "var(--red)" : socClamp <= 30 ? "var(--amber)" : "var(--green)";
   $("liveBatPct").textContent = soc != null ? `${Math.round(soc)}%` : "—%";
   $("liveBat").textContent = batW != null ? fmtW(Math.abs(batW)) : "— W";
   let batState = "Standby";
@@ -1436,17 +1585,17 @@ function renderLiveStrip() {
     $("liveGrid").textContent = fmtW(Math.abs(gridW));
     if (gridW >= 25) {
       $("liveGridDir").textContent = "Importing";
-      $("liveGrid").setAttribute("fill", "var(--orange)");
+      $("liveGrid").style.color = "var(--orange)";
       setFlowStream("stGrid", "fwd", gridW, "--orange");
       setNodeHighlight("ndGrid", "active-orange");
     } else if (gridW <= -25) {
       $("liveGridDir").textContent = "Exporting";
-      $("liveGrid").setAttribute("fill", "var(--green)");
+      $("liveGrid").style.color = "var(--green)";
       setFlowStream("stGrid", "rev", gridW, "--green");
       setNodeHighlight("ndGrid", "active-green");
     } else {
       $("liveGridDir").textContent = "Zero / Balanced";
-      $("liveGrid").setAttribute("fill", "var(--muted)");
+      $("liveGrid").style.color = "var(--muted)";
       setFlowStream("stGrid", null, 0, "--orange");
       setNodeHighlight("ndGrid", null);
     }
@@ -1549,6 +1698,7 @@ function renderLiveStrip() {
   $("miniTickerText").innerHTML = tBits.join("<span>•</span>");
 
   updateFlowModeUI();
+  requestAnimationFrame(layoutFlowLines);
 }
 
 function buildSeriesTogglePills(containerId, chartId, hideLoad) {
@@ -2401,7 +2551,12 @@ function wireEvents() {
     FLOW_MODE = FLOW_MODE === "svg" ? "house" : "svg";
     localStorage.setItem("sunsynk_flow_mode", FLOW_MODE);
     updateFlowModeUI();
+    requestAnimationFrame(layoutFlowLines);
   });
+  window.addEventListener("resize", () => requestAnimationFrame(layoutFlowLines));
+  if (typeof ResizeObserver !== "undefined" && $("flowSvgWrap")) {
+    new ResizeObserver(() => requestAnimationFrame(layoutFlowLines)).observe($("flowSvgWrap"));
+  }
 
   // Day stepper in History -> Day
   $("daySelect").addEventListener("change", (e) => { SELECTED_DATE = e.target.value; renderHistoryDayTab(); });
