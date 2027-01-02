@@ -553,9 +553,107 @@
       text-align: center; font-size: 0.72rem; color: var(--muted);
       margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border);
     }
+
+    /* Guest Read-Only Role (hide_control: true) */
+    body.guest-no-control [data-tab="control"],
+    body.guest-no-control #panel-control { display: none !important; }
+    body.guest-no-control .bottom-nav { grid-template-columns: repeat(4, 1fr); }
+
+    /* App Password Lock & Biometric Unlock Screen (v7.5) */
+    body.app-locked .topbar,
+    body.app-locked .mini-ticker,
+    body.app-locked .wrap,
+    body.app-locked .bottom-nav { display: none !important; }
+
+    .lock-screen {
+      display: none;
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.14), transparent 55%), var(--bg);
+      padding: 20px;
+      align-items: center; justify-content: center;
+      overflow-y: auto;
+    }
+    body.app-locked .lock-screen { display: flex; }
+    .lock-card {
+      width: 100%; max-width: 390px;
+      background: linear-gradient(155deg, var(--card) 0%, var(--card2) 100%);
+      border: 1.5px solid var(--border); border-radius: 20px;
+      padding: 24px 20px; box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .lock-logo { font-size: 2.2rem; line-height: 1; margin-bottom: 8px; }
+    .lock-title { font-size: 1.2rem; font-weight: 800; margin: 0 0 4px; }
+    .lock-sub { font-size: 0.78rem; color: var(--muted); margin-bottom: 16px; }
+    .lock-bio-btn {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      color: #071324; border: none; font-size: 0.92rem; font-weight: 800;
+      display: none; align-items: center; justify-content: center; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .lock-bio-btn.show { display: flex; }
+    .lock-divider {
+      display: none; align-items: center; gap: 10px;
+      font-size: 0.72rem; color: var(--muted); margin: 4px 0 12px;
+    }
+    .lock-divider.show { display: flex; }
+    .lock-divider::before, .lock-divider::after {
+      content: ""; flex: 1; height: 1px; background: var(--border);
+    }
+    .lock-pw-wrap { position: relative; margin-bottom: 10px; }
+    .lock-pw-inp {
+      width: 100%; padding: 11px 42px 11px 13px; border-radius: 11px;
+      background: var(--bg); color: var(--text); border: 1.5px solid var(--border);
+      font-size: 0.95rem; font-weight: 700; font-family: inherit;
+    }
+    .lock-pw-inp:focus { outline: none; border-color: var(--accent); }
+    .lock-eye-btn {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      background: transparent; border: none; padding: 5px 7px; font-size: 0.95rem;
+      color: var(--muted);
+    }
+    .lock-submit-btn {
+      width: 100%; padding: 11px 14px; border-radius: 11px;
+      font-size: 0.9rem; font-weight: 800;
+    }
+    .lock-err {
+      display: none; margin-top: 10px; padding: 8px 10px; border-radius: 9px;
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45);
+      color: var(--red); font-size: 0.78rem; font-weight: 700;
+    }
+    .lock-foot { font-size: 0.71rem; color: var(--muted); margin-top: 14px; }
+
+    .bio-banner {
+      display: none; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px; padding: 10px 13px; margin-bottom: 12px; font-size: 0.8rem;
+    }
+    .bio-banner.show { display: flex; }
   </style>
 </head>
 <body>
+  <!-- Full-Screen Password & Biometric Lock Overlay (v7.4) -->
+  <div class="lock-screen" id="appLockScreen" role="dialog" aria-modal="true" aria-label="Unlock Sunsynk Solar Dashboard">
+    <div class="lock-card">
+      <div class="lock-logo">☀️</div>
+      <h2 class="lock-title">Sunsynk Solar</h2>
+      <div class="lock-sub" id="lockSubText">Enter password to unlock dashboard</div>
+
+      <button type="button" class="lock-bio-btn" id="btnLockBio">👆 Unlock with Fingerprint / Face</button>
+      <div class="lock-divider" id="lockDivider">or use password</div>
+
+      <form id="lockForm" autocomplete="off">
+        <div class="lock-pw-wrap">
+          <input type="password" id="inpAppPassword" class="lock-pw-inp" placeholder="Dashboard password" autocomplete="current-password" />
+          <button type="button" class="lock-eye-btn" id="btnLockEye" title="Show/hide password">👁️</button>
+        </div>
+        <button type="submit" class="primary lock-submit-btn" id="btnLockUnlock">🔓 Unlock Dashboard</button>
+      </form>
+      <div class="lock-err" id="lockErr"></div>
+      <div class="lock-foot" id="lockFootNote">Stays unlocked for 30 minutes of activity</div>
+    </div>
+  </div>
   <!-- Sticky Compact Top Header -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -569,6 +667,7 @@
         <span class="badge" id="liveBadge"><span class="dot" id="liveDot"></span><span id="liveStatusText">Loading...</span></span>
         <button id="btnRefresh" class="icon-btn" title="Refresh data now"><span>🔄</span><span class="btn-lbl">Refresh</span></button>
         <button id="btnTheme" class="icon-btn" title="Toggle Dark/Light Theme"><span>🌓</span><span class="btn-lbl">Theme</span></button>
+        <button id="btnAppLock" class="icon-btn" style="display:none;" title="Lock dashboard now"><span>🔒</span><span class="btn-lbl">Lock</span></button>
       </div>
     </div>
     <!-- Desktop 4-Tab Primary Bar -->
@@ -591,6 +690,13 @@
 
   <main class="wrap">
     <div id="setupBanner" class="banner-setup" style="display:none;"></div>
+    <div id="bioPromptBanner" class="bio-banner">
+      <span>👆 <b>Enable Fingerprint / Face Unlock</b> on this device for 1-tap access next time?</span>
+      <div class="pill-row">
+        <button type="button" class="mini-btn primary" id="btnBioBannerEnable">Enable Biometrics</button>
+        <button type="button" class="mini-btn" id="btnBioBannerDismiss">Not Now</button>
+      </div>
+    </div>
 
     <!-- ==================== TAB 1: LIVE ==================== -->
     <section class="panel active" id="panel-live">
@@ -1066,6 +1172,21 @@
         </div>
       </div>
 
+      <!-- App Lock & Biometrics Card (v7.4) -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">
+          <span>🛡️ App Lock &amp; Biometric Unlock</span>
+          <span class="small muted" id="bioCardBadge">—</span>
+        </div>
+        <div class="small muted" id="bioCardDesc" style="margin-bottom:10px;">
+          Password-protect your dashboard URL by setting <code>web_access_password</code> in <code>config.json</code>.
+        </div>
+        <div class="pill-row">
+          <button type="button" class="mini-btn primary" id="btnBioToggle">👆 Enable Fingerprint / Face</button>
+          <button type="button" class="mini-btn" id="btnBioLockNow" style="display:none;">🔒 Lock Dashboard Now</button>
+        </div>
+      </div>
+
       <!-- Recent Control Audit Log -->
       <div class="card">
         <div class="card-title"><span>📜 Recent Control Activity</span></div>
@@ -1226,7 +1347,8 @@
       </div>
     </section>
 
-    <footer class="dash-footer" id="dashFooter">Sunsynk Solar Dashboard v7.3 • Stoke-on-Trent</footer>
+    <footer class="dash-footer" id="dashFooter">Sunsynk Solar Dashboard v7.5 • Stoke-on-Trent</footer>
+    <div style="text-align:center;margin-top:6px;display:none;" id="footerBioWrap"><button type="button" class="mini-btn" id="btnFooterBio">👆 Manage Biometric Unlock</button></div>
   </main>
 
   <!-- Mobile Fixed Bottom Navigation -->
@@ -1268,13 +1390,14 @@
 // ============================================================================
 // CONFIGURATION (auto-stamped by sunsynk_logger.py into index_configured.html)
 // ============================================================================
-const GITHUB_USER = "eryhf8349fmik";
-const GIST_ID     = "d376296c5fe99d7ca92853d4a39b089c";
+const GITHUB_USER = "";
+const GIST_ID     = "";
+const LOCKED_CONFIG = "eyJ2IjoyLCJpdGVyIjoxNTAwMDAsInRpbWVvdXRfbWluIjozMCwic2xvdHMiOlt7ImlkIjoiZmQ2NWY4NmNiYzMxIiwic2FsdCI6IkR3SUNJbEEySnhiUGdhajZtMzFadlE9PSIsIml2IjoidzVkY2ZMWjlpS092blpScSIsImN0IjoiOGlsUkRXOExIR3RrL0l2VEVtSnBSVG9JK3ZGbkl6SHpZKzVGT2JtN0kxaGpBMC9JMHJxaWRoV1RmTlpCdHJHTlk1d0pCa1I4Vnl0RzlvbURycHRTVnB0RG5vK2JoYTZwYndtUDJIUUtTN08vVy9uR0JtVS9UWFVvemdPZVJ0Mm1TNVl3M1oyTk9RNU5BVllhVlRvRDBjYUtxdmJBdVE9PSJ9LHsiaWQiOiI4NDg1ZGU4NzM4ODMiLCJzYWx0IjoiV0NJWGJQNDZwZFE5NWQ1YzVyWjVQQT09IiwiaXYiOiJqcnRoaXZmaEY4a1RmaDI5IiwiY3QiOiJGR00zMDhPQ3NObkRHbktBQ2tjZU0wdnpVelhiZElmbW5YeDRNRkVuRWwyK3BBUS9EaFRabWxCcUdQRDlJc1AvbzJrMnd2OFFoczI4cGRVMmFXSzR1MUprNVk5N0ZlS2F0R2hjeWh0MnUvSEc2amQ0WHVsdmZtZnZ6b1lSM2VhWGRhKzBUbTJldGEvNUdPcjk4UXdWemZTaVRPTWpBZjQ9In0seyJpZCI6IjU5OGRkY2EwMWY1ZiIsInNhbHQiOiJvQ0RoTlRFSGswYTBQbWZHNkVoZnp3PT0iLCJpdiI6IjJHZWtSQTl4M1JxSjQ0R0siLCJjdCI6Inh0Nmpud0sxQW5jTHpIanhtQTFkUjRNZTVWMmdjMGRzcWZOTTZ6Wm5TSE9iT09sTnJLV1QrVmxvMUhuQlR1UWh0ZElYQ1hqZG9LZFNaZ1A0RDBGUWZXSGx5aXRzWkZVQmVOaHE4OUdEOWVDYm5wdVF6UHM1Kzk5SDdkY2FGZjh5d2h4amtRamZSYnIycm9IaGpnb0VDek45ODYwPSJ9XX0="; // Auto-populated with AES-256-GCM encrypted Gist ID when web_access_password is set in config.json
 const HOUSE_IMAGE_URL = ""; // Optional: "./house-flow.webp"
 
 const URL_PARAMS = new URLSearchParams(window.location.search);
-const ACTIVE_USER = URL_PARAMS.get("user") || localStorage.getItem("sunsynk_gh_user") || GITHUB_USER;
-const ACTIVE_GIST = URL_PARAMS.get("gist") || localStorage.getItem("sunsynk_gist_id") || GIST_ID;
+let ACTIVE_USER = URL_PARAMS.get("user") || localStorage.getItem("sunsynk_gh_user") || GITHUB_USER;
+let ACTIVE_GIST = URL_PARAMS.get("gist") || localStorage.getItem("sunsynk_gist_id") || GIST_ID;
 if (URL_PARAMS.get("gist")) localStorage.setItem("sunsynk_gist_id", URL_PARAMS.get("gist"));
 if (URL_PARAMS.get("user")) localStorage.setItem("sunsynk_gh_user", URL_PARAMS.get("user"));
 
@@ -1546,6 +1669,7 @@ function applyTheme(theme) {
 // DATA FETCHING (GitHub Gist API with raw CDN fallback — zero stale cache!)
 // ============================================================================
 async function fetchGistData(mode = "full") {
+  if (LOCK_META && !APP_UNLOCKED) return;
   if (!ACTIVE_GIST || ACTIVE_GIST.startsWith("PASTE_")) {
     $("setupBanner").style.display = "block";
     $("setupBanner").innerHTML =
@@ -1663,7 +1787,7 @@ function renderAll() {
   const meta = HIST.meta || {};
   const subText = `${fmt(meta.pv_kwp, 2)} kWp East/West • ${fmt(meta.bat_kwh, 2)} kWh Battery • ${fmt(meta.inv_kw, 0)} kW Sunsynk • ${meta.location || "Stoke-on-Trent"}`;
   $("sysSub").textContent = subText;
-  $("dashFooter").textContent = `Sunsynk Solar Dashboard v7.3 • ${subText} • Synced ${(meta.synced_uk || "").slice(0, 16)} UK`;
+  $("dashFooter").textContent = `Sunsynk Solar Dashboard v7.5 • ${subText} • Synced ${(meta.synced_uk || "").slice(0, 16)} UK`;
 
   const days = (HIST.daily || []).map((x) => x.d);
   if (!SELECTED_DATE || !days.includes(SELECTED_DATE)) {
@@ -1691,6 +1815,7 @@ function renderAll() {
 // NAVIGATION & MINI LIVE TICKER
 // ============================================================================
 function switchPrimaryTab(tabName) {
+  if (APP_HIDE_CONTROL && tabName === "control") tabName = "live";
   ACTIVE_TAB = tabName;
   document.querySelectorAll("#desktopNav .dnav-btn, #mobileNav .bnav-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === tabName);
@@ -3848,17 +3973,506 @@ ${summary}`)) return;
     sendControlCommand("set_settings", `Custom Update (${keys.length} fields)`, diff, "0");
   });
 
-  // Refresh immediately when returning to PWA from background
+  // Check 30-min lock expiry or refresh live data when returning to PWA from background
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && HIST) fetchGistData("live");
+    if (document.hidden) return;
+    if (LOCK_META) {
+      if (!getActiveSession()) {
+        showAppLockScreen(true);
+        return;
+      }
+      touchActiveSession();
+    }
+    if (APP_UNLOCKED && HIST) fetchGistData("live");
   });
 }
 
+
+// ============================================================================
+// APP MULTI-PASSWORD LOCK, GUEST MODE, 30-MIN AUTO-LOCK & BIOMETRICS (v7.5)
+// ============================================================================
+let LOCK_META = null;
+let APP_UNLOCKED = true;
+let APP_USER_LABEL = "";
+let APP_HIDE_CONTROL = false;
+let APP_SLOT_ID = "";
+let LOCK_WATCH_TIMER = null;
+let LAST_ACTIVITY_TOUCH = 0;
+
+const SESS_KEY = "sunsynk_session_v2";
+const BIO_KEY  = "sunsynk_bio_v2";
+const BIO_DISMISS_KEY = "sunsynk_bio_dismissed_v2";
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function bytesToB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function parseLockedConfig() {
+  if (!LOCKED_CONFIG || LOCKED_CONFIG.length < 20) return null;
+  try {
+    const raw = JSON.parse(atob(LOCKED_CONFIG));
+    if (!raw) return null;
+    // Normalize both v1 (single slot) and v2 (multi-user slots) into one structure
+    if (Array.isArray(raw.slots) && raw.slots.length > 0) {
+      return {
+        v: raw.v || 2,
+        iter: Number(raw.iter || 150000),
+        timeout_min: Number(raw.timeout_min || 30),
+        slots: raw.slots,
+      };
+    }
+    if (raw.salt && raw.iv && raw.ct) {
+      return {
+        v: 1,
+        iter: Number(raw.iter || 150000),
+        timeout_min: Number(raw.timeout_min || 30),
+        slots: [{ id: raw.hash || "legacy_v1", salt: raw.salt, iv: raw.iv, ct: raw.ct }],
+      };
+    }
+    return null;
+  } catch (e) {
+    console.error("Invalid LOCKED_CONFIG:", e);
+    return null;
+  }
+}
+
+function isSlotStillValid(slotId) {
+  if (!LOCK_META || !Array.isArray(LOCK_META.slots) || !slotId) return false;
+  return LOCK_META.slots.some((s) => s.id === slotId);
+}
+
+function getUnlockTimeoutMs() {
+  const mins = LOCK_META && LOCK_META.timeout_min ? Number(LOCK_META.timeout_min) : 30;
+  return Math.max(1, mins) * 60 * 1000;
+}
+
+function getSavedBioVault() {
+  try {
+    const raw = localStorage.getItem(BIO_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || !obj.credId || !obj.gist || !obj.slotId) return null;
+    if (LOCK_META && !isSlotStillValid(obj.slotId)) {
+      // User's password slot was revoked or changed — purge saved biometric access
+      localStorage.removeItem(BIO_KEY);
+      return null;
+    }
+    return obj;
+  } catch (_) {
+    return null;
+  }
+}
+
+function getActiveSession() {
+  try {
+    const raw = localStorage.getItem(SESS_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || !obj.gist || !obj.until || !obj.slotId) return null;
+    if (LOCK_META && !isSlotStillValid(obj.slotId)) {
+      localStorage.removeItem(SESS_KEY);
+      return null;
+    }
+    if (Date.now() > Number(obj.until)) {
+      localStorage.removeItem(SESS_KEY);
+      return null;
+    }
+    return obj;
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveActiveSession(creds) {
+  if (!LOCK_META || !creds || !creds.gist) return;
+  const obj = {
+    user: creds.user || "",
+    gist: creds.gist,
+    label: creds.label || "",
+    hideControl: !!creds.hideControl,
+    slotId: creds.slotId || "",
+    until: Date.now() + getUnlockTimeoutMs(),
+  };
+  localStorage.setItem(SESS_KEY, JSON.stringify(obj));
+}
+
+function touchActiveSession() {
+  if (!LOCK_META || !APP_UNLOCKED || !ACTIVE_GIST || !APP_SLOT_ID) return;
+  const now = Date.now();
+  if (now - LAST_ACTIVITY_TOUCH < 15000) return;
+  LAST_ACTIVITY_TOUCH = now;
+  saveActiveSession({
+    user: ACTIVE_USER,
+    gist: ACTIVE_GIST,
+    label: APP_USER_LABEL,
+    hideControl: APP_HIDE_CONTROL,
+    slotId: APP_SLOT_ID,
+  });
+}
+
+async function isPlatformBiometricAvailable() {
+  try {
+    if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) return false;
+    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  } catch (_) {
+    return false;
+  }
+}
+
+async function decryptLockedConfigWithPassword(password) {
+  if (!LOCK_META || !LOCK_META.slots || !LOCK_META.slots.length) {
+    throw new Error("No locked config.");
+  }
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error("HTTPS required for password decryption.");
+  }
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  const iters = LOCK_META.iter || 150000;
+
+  for (const slot of LOCK_META.slots) {
+    try {
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: b64ToBytes(slot.salt), iterations: iters, hash: "SHA-256" },
+        keyMat,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      const ptBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(slot.iv) },
+        aesKey,
+        b64ToBytes(slot.ct)
+      );
+      const parsed = JSON.parse(new TextDecoder().decode(ptBuf));
+      if (parsed && parsed.gist) {
+        return {
+          user: parsed.user || "",
+          gist: parsed.gist,
+          label: parsed.label || "",
+          hideControl: !!parsed.hide_control,
+          slotId: slot.id,
+        };
+      }
+    } catch (_) {
+      // Wrong slot for this password — try next slot
+    }
+  }
+  throw new Error("Incorrect password");
+}
+
+async function enrollDeviceBiometrics() {
+  if (!LOCK_META || !ACTIVE_GIST || !APP_SLOT_ID) {
+    alert("Unlock the dashboard with your password first.");
+    return false;
+  }
+  const avail = await isPlatformBiometricAvailable();
+  if (!avail) {
+    alert("Fingerprint / Face unlock requires HTTPS on a device with screen-lock biometrics enabled.");
+    return false;
+  }
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const who = APP_USER_LABEL || "owner";
+    const userId = new TextEncoder().encode("sunsynk-" + APP_SLOT_ID);
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "Sunsynk Solar Dashboard", id: window.location.hostname },
+        user: { id: userId, name: `sunsynk-${who}`, displayName: `Sunsynk (${who})` },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          userVerification: "required",
+          residentKey: "preferred",
+        },
+        timeout: 60000,
+        attestation: "none",
+      },
+    });
+    if (!cred || !cred.rawId) return false;
+    const vault = {
+      credId: bytesToB64(cred.rawId),
+      slotId: APP_SLOT_ID,
+      user: ACTIVE_USER || "",
+      gist: ACTIVE_GIST,
+      label: APP_USER_LABEL || "",
+      hideControl: APP_HIDE_CONTROL,
+      enrolledAt: new Date().toISOString(),
+    };
+    localStorage.setItem(BIO_KEY, JSON.stringify(vault));
+    localStorage.removeItem(BIO_DISMISS_KEY);
+    $("bioPromptBanner").classList.remove("show");
+    await updateBiometricCardUI();
+    alert("Fingerprint / Face unlock enabled on this device! Next time the dashboard locks, you can unlock with a single scan.");
+    return true;
+  } catch (err) {
+    if (err && err.name !== "NotAllowedError" && err.name !== "AbortError") {
+      alert("Could not enable biometrics: " + (err.message || err.name));
+    }
+    return false;
+  }
+}
+
+async function unlockWithBiometrics(silentAuto = false) {
+  const vault = getSavedBioVault();
+  if (!vault) return false;
+  const errEl = $("lockErr");
+  errEl.style.display = "none";
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        rpId: window.location.hostname,
+        allowCredentials: [{ id: b64ToBytes(vault.credId), type: "public-key", transports: ["internal"] }],
+        userVerification: "required",
+        timeout: 60000,
+      },
+    });
+    if (!assertion) return false;
+    await completeAppUnlock({
+      user: vault.user,
+      gist: vault.gist,
+      label: vault.label || "",
+      hideControl: !!vault.hideControl,
+      slotId: vault.slotId,
+    });
+    return true;
+  } catch (err) {
+    if (!silentAuto && err && err.name !== "NotAllowedError" && err.name !== "AbortError") {
+      errEl.textContent = "Biometric verification unavailable — please enter your password.";
+      errEl.style.display = "block";
+    }
+    return false;
+  }
+}
+
+async function updateBiometricCardUI() {
+  const badge = $("bioCardBadge");
+  const desc = $("bioCardDesc");
+  const btnTog = $("btnBioToggle");
+  const btnLk = $("btnBioLockNow");
+  const fWrap = $("footerBioWrap");
+  const fBtn = $("btnFooterBio");
+  if (!badge) return;
+
+  if (!LOCK_META) {
+    badge.textContent = "Not configured";
+    desc.innerHTML = `Add <code>"web_access_passwords": {"matt": "Pass1"}</code> to <code>config.json</code> on your VPS, run <code>python sunsynk_logger.py --publish-only</code>, and upload <code>index_configured.html</code>.`;
+    btnTog.style.display = "none";
+    btnLk.style.display = "none";
+    if (fWrap) fWrap.style.display = "none";
+    return;
+  }
+
+  const mins = LOCK_META.timeout_min || 30;
+  const nSlots = LOCK_META.slots.length;
+  const whoTxt = APP_USER_LABEL ? `Signed in as ${APP_USER_LABEL}` : "Unlocked";
+  const roleTxt = APP_HIDE_CONTROL ? "Read-Only" : "Full Access";
+  const vault = getSavedBioVault();
+  const avail = await isPlatformBiometricAvailable();
+  btnLk.style.display = "inline-block";
+
+  if (vault) {
+    badge.textContent = `${whoTxt} • Biometrics ON • ${mins}m`;
+    desc.textContent = `Active profile: ${APP_USER_LABEL || "owner"} (${roleTxt}) • ${nSlots} password slot${nSlots === 1 ? "" : "s"} active. Fingerprint / Face unlock is enabled on this device (${mins}-minute auto-lock).`;
+    btnTog.style.display = "inline-block";
+    btnTog.textContent = "🗑️ Disable Biometrics on This Device";
+    btnTog.className = "mini-btn";
+    if (fWrap && fBtn) {
+      fWrap.style.display = APP_HIDE_CONTROL ? "block" : "none";
+      fBtn.textContent = `🗑️ Disable Biometrics (${APP_USER_LABEL || "this device"})`;
+    }
+  } else if (avail) {
+    badge.textContent = `${whoTxt} • ${mins}m auto-lock`;
+    desc.textContent = `Active profile: ${APP_USER_LABEL || "owner"} (${roleTxt}) • ${nSlots} password slot${nSlots === 1 ? "" : "s"} active. Enable Fingerprint / Face unlock on this device for 1-tap access.`;
+    btnTog.style.display = "inline-block";
+    btnTog.textContent = "👆 Enable Fingerprint / Face Unlock";
+    btnTog.className = "mini-btn primary";
+    if (fWrap && fBtn) {
+      fWrap.style.display = APP_HIDE_CONTROL ? "block" : "none";
+      fBtn.textContent = "👆 Enable Fingerprint / Face Unlock";
+    }
+  } else {
+    badge.textContent = `${whoTxt} • ${mins}m auto-lock`;
+    desc.textContent = `Active profile: ${APP_USER_LABEL || "owner"} (${roleTxt}) • ${nSlots} password slot${nSlots === 1 ? "" : "s"} active (${mins}-minute inactivity auto-lock).`;
+    btnTog.style.display = "none";
+    if (fWrap) fWrap.style.display = "none";
+  }
+}
+
+function showAppLockScreen(tryAutoBio = false) {
+  if (!LOCK_META) return;
+  APP_UNLOCKED = false;
+  ACTIVE_GIST = "";
+  ACTIVE_USER = "";
+  APP_USER_LABEL = "";
+  APP_HIDE_CONTROL = false;
+  APP_SLOT_ID = "";
+  document.body.classList.remove("guest-no-control");
+  localStorage.removeItem(SESS_KEY);
+  if (LIVE_TIMER) { clearInterval(LIVE_TIMER); LIVE_TIMER = null; }
+  stopCtrlFastPoll();
+
+  const mins = LOCK_META.timeout_min || 30;
+  $("lockFootNote").textContent = `Stays unlocked for ${mins} minutes of activity`;
+  $("lockErr").style.display = "none";
+  $("inpAppPassword").value = "";
+
+  const vault = getSavedBioVault();
+  const hasBio = !!vault;
+  $("btnLockBio").classList.toggle("show", hasBio);
+  $("lockDivider").classList.toggle("show", hasBio);
+  $("lockSubText").textContent = hasBio
+    ? (vault.label ? `Welcome back, ${vault.label} — verify or enter password` : "Verify with fingerprint/face or enter your password")
+    : "Enter your password to unlock this dashboard";
+
+  document.body.classList.add("app-locked");
+  if (hasBio && tryAutoBio) {
+    setTimeout(() => { unlockWithBiometrics(true); }, 180);
+  }
+}
+
+async function completeAppUnlock(creds) {
+  ACTIVE_USER = creds.user || "";
+  ACTIVE_GIST = creds.gist;
+  APP_USER_LABEL = creds.label || "";
+  APP_HIDE_CONTROL = !!creds.hideControl;
+  APP_SLOT_ID = creds.slotId || "";
+  APP_UNLOCKED = true;
+  LAST_ACTIVITY_TOUCH = Date.now();
+  saveActiveSession(creds);
+
+  document.body.classList.remove("app-locked");
+  document.body.classList.toggle("guest-no-control", APP_HIDE_CONTROL);
+  $("btnAppLock").style.display = "inline-flex";
+  $("btnAppLock").title = APP_USER_LABEL ? `Lock dashboard (${APP_USER_LABEL})` : "Lock dashboard now";
+
+  if (APP_HIDE_CONTROL && ACTIVE_TAB === "control") {
+    switchPrimaryTab("live");
+  }
+
+  // Show gentle 1-tap biometric setup banner once per slot on a capable device
+  const vault = getSavedBioVault();
+  const hasBioForSlot = !!(vault && vault.slotId === APP_SLOT_ID);
+  const dismissed = localStorage.getItem(BIO_DISMISS_KEY) === APP_SLOT_ID;
+  if (LOCK_META && !hasBioForSlot && !dismissed && await isPlatformBiometricAvailable()) {
+    $("bioPromptBanner").classList.add("show");
+  } else {
+    $("bioPromptBanner").classList.remove("show");
+  }
+
+  await updateBiometricCardUI();
+  fetchGistData("full");
+  requestAnimationFrame(layoutFlowLines);
+}
+
+async function toggleDeviceBiometrics() {
+  if (getSavedBioVault()) {
+    if (!confirm("Disable Fingerprint / Face unlock on this device? You will still be able to unlock with your password.")) return;
+    localStorage.removeItem(BIO_KEY);
+    await updateBiometricCardUI();
+  } else {
+    await enrollDeviceBiometrics();
+  }
+}
+
+function wireAppLockEvents() {
+  $("btnLockEye").addEventListener("click", () => {
+    const inp = $("inpAppPassword");
+    inp.type = inp.type === "password" ? "text" : "password";
+  });
+
+  $("btnLockBio").addEventListener("click", () => unlockWithBiometrics(false));
+
+  $("lockForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pw = $("inpAppPassword").value;
+    const errEl = $("lockErr");
+    const btn = $("btnLockUnlock");
+    if (!pw) {
+      errEl.textContent = "Please enter your password.";
+      errEl.style.display = "block";
+      return;
+    }
+    errEl.style.display = "none";
+    btn.disabled = true;
+    btn.textContent = "Unlocking...";
+    try {
+      const creds = await decryptLockedConfigWithPassword(pw);
+      await completeAppUnlock(creds);
+    } catch (_) {
+      errEl.textContent = "Incorrect password. Please try again.";
+      errEl.style.display = "block";
+      $("inpAppPassword").select();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🔓 Unlock Dashboard";
+    }
+  });
+
+  $("btnAppLock").addEventListener("click", () => showAppLockScreen(false));
+  $("btnBioLockNow").addEventListener("click", () => showAppLockScreen(false));
+
+  $("btnBioBannerEnable").addEventListener("click", () => enrollDeviceBiometrics());
+  $("btnBioBannerDismiss").addEventListener("click", () => {
+    if (APP_SLOT_ID) localStorage.setItem(BIO_DISMISS_KEY, APP_SLOT_ID);
+    $("bioPromptBanner").classList.remove("show");
+  });
+
+  $("btnBioToggle").addEventListener("click", () => toggleDeviceBiometrics());
+  if ($("btnFooterBio")) {
+    $("btnFooterBio").addEventListener("click", () => toggleDeviceBiometrics());
+  }
+
+  ["pointerdown", "keydown", "scroll"].forEach((ev) => {
+    window.addEventListener(ev, touchActiveSession, { passive: true });
+  });
+
+  if (LOCK_WATCH_TIMER) clearInterval(LOCK_WATCH_TIMER);
+  LOCK_WATCH_TIMER = setInterval(() => {
+    if (LOCK_META && APP_UNLOCKED && !getActiveSession()) {
+      showAppLockScreen(false);
+    }
+  }, 30000);
+}
+
+function bootDashboard() {
+  const savedTheme = localStorage.getItem("sunsynk_theme") || "dark";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  LOCK_META = parseLockedConfig();
+  wireEvents();
+  wireAppLockEvents();
+
+  if (LOCK_META) {
+    localStorage.removeItem("sunsynk_gist_id");
+    localStorage.removeItem("sunsynk_gh_user");
+    localStorage.removeItem("sunsynk_session_v1");
+    localStorage.removeItem("sunsynk_bio_v1");
+    const sess = getActiveSession();
+    if (sess) {
+      completeAppUnlock(sess);
+    } else {
+      showAppLockScreen(true);
+    }
+  } else {
+    updateBiometricCardUI();
+    fetchGistData("full");
+  }
+}
 // Boot
-const savedTheme = localStorage.getItem("sunsynk_theme") || "dark";
-document.documentElement.setAttribute("data-theme", savedTheme);
-wireEvents();
-fetchGistData("full");
+bootDashboard();
 </script>
 </body>
 </html>
