@@ -135,7 +135,7 @@
     /* Mobile Fixed Bottom Navigation Bar (4 thumb-reachable tabs) */
     .bottom-nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-      display: grid; grid-template-columns: repeat(4, 1fr);
+      display: grid; grid-template-columns: repeat(5, 1fr);
       background: var(--bg-elev);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
@@ -475,6 +475,70 @@
     }
     .status-pill.on  { background: rgba(34, 197, 94, 0.16); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.45); }
     .status-pill.off { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+
+    /* Control Center UI (v7.3) */
+    .preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 820px) { .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 420px) { .preset-grid { grid-template-columns: minmax(0, 1fr); } }
+    .preset-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+      padding: 10px 11px; border-radius: 12px; text-align: left;
+      background: var(--bg); border: 1.5px solid var(--border); color: var(--text);
+      min-width: 0; width: 100%;
+    }
+    .preset-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--card2); }
+    .preset-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .preset-btn .p-title { font-size: 0.82rem; font-weight: 800; line-height: 1.2; }
+    .preset-btn .p-desc { font-size: 0.71rem; color: var(--muted); font-weight: 500; line-height: 1.25; }
+    .preset-btn.p-amber { border-color: rgba(245, 158, 11, 0.45); }
+    .preset-btn.p-green { border-color: rgba(34, 197, 94, 0.45); }
+    .preset-btn.p-cyan  { border-color: rgba(6, 182, 212, 0.45); }
+    .preset-btn.p-purple { border-color: rgba(167, 139, 250, 0.45); }
+    .preset-btn.p-red   { border-color: rgba(239, 68, 68, 0.45); }
+
+    .ctrl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 820px) { .ctrl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .ctrl-grid { grid-template-columns: minmax(0, 1fr); } }
+    .ctrl-field {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 11px;
+      padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
+    }
+    .ctrl-field.dirty { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25); }
+    .ctrl-field label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+    .ctrl-input, .ctrl-select {
+      width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-size: 0.84rem; font-weight: 700; font-family: inherit;
+    }
+    .ctrl-input:disabled, .ctrl-select:disabled { opacity: 0.55; cursor: not-allowed; }
+    .tog-btn {
+      width: 100%; padding: 7px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 800;
+      border: 1.5px solid var(--border); background: var(--card); color: var(--muted);
+    }
+    .tog-btn.on { background: rgba(34, 197, 94, 0.16); color: var(--green); border-color: rgba(34, 197, 94, 0.55); }
+    .tog-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .tou-editor-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    @media (max-width: 820px) { .tou-editor-list { grid-template-columns: minmax(0, 1fr); } }
+    .tou-slot-card {
+      background: var(--bg); border: 1.4px solid var(--border); border-radius: 12px;
+      padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .tou-slot-card.active-now { border-color: var(--accent); box-shadow: 0 0 12px rgba(56, 189, 248, 0.14); }
+    .tou-slot-card.dirty { border-color: var(--amber); }
+    .tou-slot-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tou-slot-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .tou-mini-lbl { font-size: 0.66rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; display: block; }
+    .ctrl-action-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .auth-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 12px; margin-top: 10px; display: none;
+    }
+    .auth-box.open { display: block; }
+    .auth-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    .auth-row input { flex: 1; min-width: 170px; }
     .scen-btn { max-width: 100%; white-space: normal; text-align: left; line-height: 1.25; }
     .scen-btn.active { background: var(--green); color: #071324; border-color: var(--green); }
 
@@ -511,6 +575,7 @@
     <nav class="desktop-nav" id="desktopNav" aria-label="Main navigation">
       <button class="dnav-btn active" data-tab="live">⚡ Live</button>
       <button class="dnav-btn" data-tab="history">📊 History</button>
+      <button class="dnav-btn" data-tab="control">🎛️ Control</button>
       <button class="dnav-btn" data-tab="tariffs">💷 Tariffs &amp; Plan</button>
       <button class="dnav-btn" data-tab="health">🩺 Health &amp; Meter <span class="nav-alert-dot" id="alertDotDesktop"></span></button>
     </nav>
@@ -847,6 +912,167 @@
       </div>
     </section>
 
+    <!-- ==================== TAB: REMOTE INVERTER CONTROL (v7.3) ==================== -->
+    <section class="panel" id="panel-control">
+      <div class="flow-card">
+        <div class="live-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:800;font-size:0.95rem;">🎛️ Sunsynk Inverter Remote Control</span>
+            <span class="chip" id="ctrlLockChip">🔒 Read-Only</span>
+            <span class="chip" id="ctrlVpsChip">VPS: Checking...</span>
+          </div>
+          <div class="pill-row">
+            <button type="button" class="mini-btn" id="btnCtrlReadNow" title="Request fresh read-back from inverter">🔄 Read Inverter</button>
+            <button type="button" class="mini-btn primary" id="btnCtrlUnlockToggle">🔓 Unlock</button>
+          </div>
+        </div>
+
+        <div id="ctrlStatusBanner" class="alert-box alert-info" style="margin-bottom:8px;">Loading live inverter settings...</div>
+        <div id="ctrlRevertBanner" class="alert-box alert-warn" style="display:none;margin-bottom:8px;"></div>
+
+        <!-- Inline Local-Only Token & Optional PIN Setup -->
+        <div class="auth-box" id="ctrlAuthBox">
+          <div style="font-weight:700;font-size:0.84rem;margin-bottom:4px;">🔑 Unlock Remote Control on This Device</div>
+          <div class="small muted">
+            Paste a <b>Gist-only GitHub token</b> once. It is saved <b>only in this phone/browser's local storage</b> — never inside <code>index.html</code>. Your VPS still validates &amp; clamps every command and verifies inverter read-back.
+          </div>
+          <div class="auth-row">
+            <input type="password" id="inpCtrlToken" class="ctrl-input" placeholder="Paste GitHub PAT (gist scope only)..." autocomplete="off" />
+            <input type="password" id="inpCtrlPin" class="ctrl-input" style="max-width:130px;" placeholder="Optional PIN" maxlength="8" inputmode="numeric" autocomplete="off" />
+          </div>
+          <div class="auth-row">
+            <button type="button" class="primary" id="btnCtrlSaveToken">🔓 Unlock Controls</button>
+            <button type="button" id="btnCtrlLockNow">🔒 Lock Session</button>
+            <button type="button" id="btnCtrlForgetToken" style="color:var(--red);">🗑️ Forget Token</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- One-Tap Smart Presets -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">
+          <span>⚡ One-Tap Quick Presets</span>
+          <div class="pill-row">
+            <label class="small muted" for="selRevertAfter">Auto-Revert:</label>
+            <select id="selRevertAfter" style="padding:4px 8px;font-size:0.75rem;">
+              <option value="0">Permanent (No revert)</option>
+              <option value="60">1 Hour</option>
+              <option value="120" selected>2 Hours</option>
+              <option value="180">3 Hours</option>
+              <option value="until_1600">Until 16:00</option>
+              <option value="until_0500">Until 05:00</option>
+            </select>
+          </div>
+        </div>
+        <div class="preset-grid" id="ctrlPresetGrid">
+          <button type="button" class="preset-btn p-green" data-preset="force_charge">
+            <span class="p-title">⚡ Force Charge Now (100%)</span>
+            <span class="p-desc">Grid Charge ON + 100% on active slot (great for Agile plunges)</span>
+          </button>
+          <button type="button" class="preset-btn p-cyan" data-preset="hold_battery">
+            <span class="p-title">🛡️ Hold Battery (Save for Peak)</span>
+            <span class="p-desc">Locks active slot to current SOC% so pack waits for 16:00–19:00</span>
+          </button>
+          <button type="button" class="preset-btn p-amber" data-preset="normal_self_use">
+            <span class="p-title">☀️ Normal Self-Use (Default)</span>
+            <span class="p-desc">Zero Export to CT, Timer ON, all 6 slots 20%, Grid Chg OFF</span>
+          </button>
+          <button type="button" class="preset-btn p-purple" data-preset="cheap_night">
+            <span class="p-title">🌙 Cheap Night (00–05 → 100%)</span>
+            <span class="p-desc">Slot 1 (00:00–05:00) 100% Grid Chg ON; Slots 2–6 20% OFF</span>
+          </button>
+          <button type="button" class="preset-btn p-green" data-preset="peak_export">
+            <span class="p-title">💸 Peak Export (16:00–19:00)</span>
+            <span class="p-desc">Selling First + Solar Sell ON; discharges to 20% at 16:00–19:00</span>
+          </button>
+          <button type="button" class="preset-btn p-cyan" data-preset="apply_advisor">
+            <span class="p-title" id="presetAdvisorTitle">🤖 Apply Charge Advisor Plan</span>
+            <span class="p-desc" id="presetAdvisorDesc">Programs overnight slot from tonight's Charge Advisor target</span>
+          </button>
+          <button type="button" class="preset-btn p-red" data-preset="storm_backup">
+            <span class="p-title">🌪️ Storm / Backup (Hold 100%)</span>
+            <span class="p-desc">All 6 slots 100% + Grid Charge ON to keep pack full</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- System Work Mode, Export & Battery Limits -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">
+          <span>⚙️ System Mode, Export &amp; Battery Current Limits</span>
+          <span class="small muted" id="ctrlLastRead">Last read: —</span>
+        </div>
+        <div class="ctrl-grid">
+          <div class="ctrl-field" data-cf="sysWorkMode">
+            <label for="inpWorkMode">System Work Mode</label>
+            <select id="inpWorkMode" class="ctrl-select">
+              <option value="2">Zero Export to CT</option>
+              <option value="1">Zero Export to Load</option>
+              <option value="0">Selling First (Export)</option>
+            </select>
+          </div>
+          <div class="ctrl-field" data-cf="peakAndVallery">
+            <label>Master ToU Timer (Use Timer)</label>
+            <button type="button" id="btnUseTimer" class="tog-btn">OFF</button>
+          </div>
+          <div class="ctrl-field" data-cf="solarSell">
+            <label>Solar Sell (Grid Export)</label>
+            <button type="button" id="btnSolarSell" class="tog-btn">OFF</button>
+          </div>
+          <div class="ctrl-field" data-cf="energyMode">
+            <label for="inpEnergyMode">Energy Priority</label>
+            <select id="inpEnergyMode" class="ctrl-select">
+              <option value="0">Battery First</option>
+              <option value="1">Load First</option>
+            </select>
+          </div>
+          <div class="ctrl-field" data-cf="solarMaxSellPower">
+            <label for="inpMaxSellW">Max Export Power (W)</label>
+            <input type="number" id="inpMaxSellW" class="ctrl-input" min="0" max="8000" step="100" />
+          </div>
+          <div class="ctrl-field" data-cf="zeroExportPower">
+            <label for="inpZeroExpW">Zero-Export Trickle (W)</label>
+            <input type="number" id="inpZeroExpW" class="ctrl-input" min="0" max="200" step="5" />
+          </div>
+          <div class="ctrl-field" data-cf="sdBatteryCurrent">
+            <label for="inpGridChgA">Grid Charge Current (A)</label>
+            <input type="number" id="inpGridChgA" class="ctrl-input" min="0" max="100" step="5" />
+          </div>
+          <div class="ctrl-field" data-cf="batteryMaxCurrentCharge">
+            <label for="inpMaxChgA">Max Bat Charge (A)</label>
+            <input type="number" id="inpMaxChgA" class="ctrl-input" min="0" max="100" step="5" />
+          </div>
+          <div class="ctrl-field" data-cf="batteryMaxCurrentDischarge">
+            <label for="inpMaxDisA">Max Bat Discharge (A)</label>
+            <input type="number" id="inpMaxDisA" class="ctrl-input" min="10" max="100" step="5" />
+          </div>
+        </div>
+        <div class="chips" id="ctrlSafetyChips"></div>
+      </div>
+
+      <!-- 6-Slot Time-of-Use Timer Editor -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">
+          <span>⏱️ 6-Slot Time-of-Use (ToU) Schedule Editor</span>
+          <span class="small muted">SOC safely clamped 15–100% • Ascending times</span>
+        </div>
+        <div class="tou-editor-list" id="ctrlTouSlots"></div>
+        <div class="ctrl-action-bar">
+          <span class="small muted" id="ctrlDiffSummary">No unsaved edits</span>
+          <div class="pill-row">
+            <button type="button" id="btnCtrlResetForm">↺ Reset to Live</button>
+            <button type="button" class="primary" id="btnCtrlSaveAll" disabled>💾 Save Changes to Inverter</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Control Audit Log -->
+      <div class="card">
+        <div class="card-title"><span>📜 Recent Control Activity</span></div>
+        <div id="ctrlAuditLog"></div>
+      </div>
+    </section>
+
     <!-- ==================== TAB 3: TARIFFS & PLAN ==================== -->
     <section class="panel" id="panel-tariffs">
       <div id="advisorHero"></div>
@@ -1000,7 +1226,7 @@
       </div>
     </section>
 
-    <footer class="dash-footer" id="dashFooter">Sunsynk Solar Dashboard v7.2.1 • Stoke-on-Trent</footer>
+    <footer class="dash-footer" id="dashFooter">Sunsynk Solar Dashboard v7.3 • Stoke-on-Trent</footer>
   </main>
 
   <!-- Mobile Fixed Bottom Navigation -->
@@ -1010,6 +1236,9 @@
     </button>
     <button type="button" class="bnav-btn" data-tab="history">
       <span class="bnav-ico">📊</span><span>History</span>
+    </button>
+    <button type="button" class="bnav-btn" data-tab="control">
+      <span class="bnav-ico">🎛️</span><span>Control</span>
     </button>
     <button type="button" class="bnav-btn" data-tab="tariffs">
       <span class="bnav-ico">💷</span><span>Tariffs</span>
@@ -1065,6 +1294,14 @@ const FULL_REFRESH_MS = 15 * 60 * 1000;
 const CHARTS = {};
 const CHART_CONFIGS = {};
 let MODAL_CHART = null;
+
+// Remote Web Control State (v7.3)
+let CTRL_UNLOCKED = false;
+let CTRL_DRAFT = null;
+let CTRL_BASELINE = null;
+let CTRL_PENDING_ID = null;
+let CTRL_FAST_POLL = null;
+let CTRL_FAST_POLL_UNTIL = 0;
 
 // Series visibility persistence for Intraday charts
 const SERIES_VIS = {
@@ -1361,7 +1598,13 @@ async function fetchGistData(mode = "full") {
       return;
     }
 
-    // Merge live today curve + KPIs into HIST seamlessly
+    // Merge live today curve, KPIs, ToU schedule & control status into HIST seamlessly
+    if (LIVE && LIVE.tou_schedule) {
+      HIST.tou_schedule = LIVE.tou_schedule;
+    }
+    if (LIVE && LIVE.control_status) {
+      HIST.control_status = LIVE.control_status;
+    }
     if (LIVE && LIVE.date) {
       if (LIVE.curve && LIVE.curve.t && LIVE.curve.t.length) {
         HIST.intraday = HIST.intraday || {};
@@ -1410,6 +1653,8 @@ function renderLiveOnly() {
   if (!HIST) return;
   renderLiveStrip();
   renderLiveTodayKPIsAndCurve(true);
+  renderControlTab(true);
+  renderHealthTouReadbackOnly();
   updateHealthBadgeDot();
 }
 
@@ -1418,7 +1663,7 @@ function renderAll() {
   const meta = HIST.meta || {};
   const subText = `${fmt(meta.pv_kwp, 2)} kWp East/West • ${fmt(meta.bat_kwh, 2)} kWh Battery • ${fmt(meta.inv_kw, 0)} kW Sunsynk • ${meta.location || "Stoke-on-Trent"}`;
   $("sysSub").textContent = subText;
-  $("dashFooter").textContent = `Sunsynk Solar Dashboard v7.2.1 • ${subText} • Synced ${(meta.synced_uk || "").slice(0, 16)} UK`;
+  $("dashFooter").textContent = `Sunsynk Solar Dashboard v7.3 • ${subText} • Synced ${(meta.synced_uk || "").slice(0, 16)} UK`;
 
   const days = (HIST.daily || []).map((x) => x.d);
   if (!SELECTED_DATE || !days.includes(SELECTED_DATE)) {
@@ -1436,6 +1681,7 @@ function renderAll() {
   renderMonthlyTab();
   renderYearlyTab();
 
+  renderControlTab(false);
   renderTariffsTab();
   renderHealthTab();
   updateHealthBadgeDot();
@@ -2898,6 +3144,457 @@ function renderHealthTab() {
   }
 }
 
+
+// ============================================================================
+// TAB: REMOTE INVERTER CONTROL (GIST COMMAND QUEUE, PRESETS & 6-SLOT EDITOR)
+// ============================================================================
+function getSavedCtrlToken() {
+  return (localStorage.getItem("sunsynk_ctrl_pat") || "").trim();
+}
+function getSavedCtrlPin() {
+  return (localStorage.getItem("sunsynk_ctrl_pin") || "").trim();
+}
+
+function getLiveTou() {
+  return (LIVE && LIVE.tou_schedule) || (HIST && HIST.tou_schedule) || null;
+}
+function getCtrlStatus() {
+  return (LIVE && LIVE.control_status) || (HIST && HIST.control_status) || {};
+}
+
+function getActiveSlotIndex(tou) {
+  const slots = (tou && tou.slots) || [];
+  if (slots.length !== 6) return 0;
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  let idx = 5;
+  for (let i = 0; i < 6; i++) {
+    const t0 = slots[i].time || "00:00";
+    const t1 = slots[(i + 1) % 6].time || "23:59";
+    if (i < 5) {
+      if (hhmm >= t0 && hhmm < t1) { idx = i; break; }
+    } else {
+      if (hhmm >= t0 || hhmm < (slots[0].time || "00:00")) { idx = 5; break; }
+    }
+  }
+  return idx;
+}
+
+function touToFlatMap(tou) {
+  const m = {};
+  if (!tou) return m;
+  if (tou.sys_work_mode_code != null && tou.sys_work_mode_code !== "") m.sysWorkMode = String(tou.sys_work_mode_code);
+  if (tou.solar_sell_on != null) m.solarSell = tou.solar_sell_on ? "1" : "0";
+  if (tou.use_timer != null) m.peakAndVallery = tou.use_timer ? "1" : "0";
+  if (tou.energy_mode_code != null && tou.energy_mode_code !== "") m.energyMode = String(tou.energy_mode_code);
+  if (tou.max_sell_w != null) m.solarMaxSellPower = String(Math.round(Number(tou.max_sell_w)));
+  if (tou.zero_export_w != null) m.zeroExportPower = String(Math.round(Number(tou.zero_export_w)));
+  if (tou.grid_charge_a != null) m.sdBatteryCurrent = String(Math.round(Number(tou.grid_charge_a)));
+  if (tou.bat_max_chg_a != null) m.batteryMaxCurrentCharge = String(Math.round(Number(tou.bat_max_chg_a)));
+  if (tou.bat_max_dis_a != null) m.batteryMaxCurrentDischarge = String(Math.round(Number(tou.bat_max_dis_a)));
+  (tou.slots || []).forEach((sl) => {
+    const i = sl.slot;
+    if (i >= 1 && i <= 6) {
+      if (sl.time) m[`sellTime${i}`] = String(sl.time);
+      if (sl.cap != null) m[`cap${i}`] = String(Math.round(Number(sl.cap)));
+      m[`time${i}on`] = !!sl.grid_chg;
+      if (sl.max_w != null) m[`sellTime${i}Pac`] = String(Math.round(Number(sl.max_w)));
+    }
+  });
+  return m;
+}
+
+function getCtrlDiff() {
+  if (!CTRL_DRAFT || !CTRL_BASELINE) return {};
+  const diff = {};
+  Object.keys(CTRL_DRAFT).forEach((k) => {
+    const a = CTRL_BASELINE[k];
+    const b = CTRL_DRAFT[k];
+    if (b === undefined || b === null || b === "") return;
+    if (String(a) !== String(b)) diff[k] = b;
+  });
+  return diff;
+}
+
+function renderHealthTouReadbackOnly() {
+  const tou = getLiveTou();
+  if (!tou || !Array.isArray(tou.slots) || !tou.slots.length) return;
+  $("touReadBadge").textContent = `Read ${(tou.read_at_uk || "").slice(0, 16)} UK`;
+  const tChips = [];
+  if (tou.sys_work_mode) tChips.push(`<span class="chip chip-cyan">Mode: ${esc(tou.sys_work_mode)}</span>`);
+  if (tou.use_timer != null) tChips.push(`<span class="chip ${tou.use_timer ? "chip-green" : ""}">Timer: ${tou.use_timer ? "ON" : "OFF"}</span>`);
+  if (tou.solar_sell != null) tChips.push(`<span class="chip">Solar Sell: ${esc(String(tou.solar_sell))}</span>`);
+  if (tou.max_sell_w != null) tChips.push(`<span class="chip">Max Sell: ${fmt(tou.max_sell_w, 0)}W</span>`);
+  $("touMetaChips").innerHTML = tChips.join("");
+  const touRows = tou.slots.map((sl) => `<tr>
+    <td><b>Slot ${sl.slot}</b></td>
+    <td>${esc(sl.time || "—")}</td>
+    <td class="c-green"><b>${sl.cap != null ? sl.cap + "%" : "—"}</b></td>
+    <td><span class="status-pill ${sl.grid_chg ? "on" : "off"}">${sl.grid_chg ? "GRID CHG ON" : "OFF"}</span></td>
+    <td>${sl.max_w != null ? fmt(sl.max_w, 0) + " W" : "—"}</td>
+  </tr>`).join("");
+  $("touContent").innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Slot</th><th>Time</th><th>Target SOC</th><th>Grid Charge</th><th>Max Power</th></tr></thead><tbody>${touRows}</tbody></table></div>`;
+}
+
+function renderControlTab(fromLiveTick = false) {
+  const tou = getLiveTou();
+  const st = getCtrlStatus();
+  const hasToken = !!getSavedCtrlToken();
+  const hasPin = !!getSavedCtrlPin();
+  // Auto-unlock on load if PAT is saved AND no PIN lock is configured
+  if (!hasPin && hasToken && !CTRL_UNLOCKED) CTRL_UNLOCKED = true;
+  if (!hasToken) CTRL_UNLOCKED = false;
+
+  // Lock & VPS status chips
+  const lockChip = $("ctrlLockChip");
+  lockChip.textContent = CTRL_UNLOCKED ? "🔓 Controls Unlocked" : (hasToken ? "🔒 PIN Locked" : "🔒 Read-Only");
+  lockChip.className = "chip " + (CTRL_UNLOCKED ? "chip-green" : "");
+  $("btnCtrlUnlockToggle").textContent = CTRL_UNLOCKED ? "⚙️ Key / Lock" : "🔓 Unlock";
+
+  const vpsChip = $("ctrlVpsChip");
+  if (st.enabled === true) {
+    vpsChip.textContent = "VPS Writes: ENABLED";
+    vpsChip.className = "chip chip-cyan";
+  } else {
+    vpsChip.textContent = "VPS Writes: OFF (config.json)";
+    vpsChip.className = "chip chip-orange";
+  }
+
+  // Stop fast-polling once our pending command ID has been acknowledged by VPS
+  if (CTRL_PENDING_ID && st.last_cmd_id === CTRL_PENDING_ID) {
+    CTRL_PENDING_ID = null;
+    stopCtrlFastPoll();
+    // Refresh draft to newly verified inverter read-back
+    if (tou) {
+      CTRL_BASELINE = touToFlatMap(tou);
+      CTRL_DRAFT = { ...CTRL_BASELINE };
+    }
+  }
+
+  // Status Banner
+  const banner = $("ctrlStatusBanner");
+  if (CTRL_PENDING_ID) {
+    banner.className = "alert-box alert-info";
+    banner.innerHTML = `⏳ <b>Command sent (${esc(CTRL_PENDING_ID)})</b> — waiting for VPS live pusher (~10–15s) to write &amp; read back your Sunsynk...`;
+  } else if (st.status && st.status !== "idle") {
+    const cls = st.status === "verified" ? "alert-ok" : (st.status === "disabled" || st.status === "error") ? "alert-warn" : "alert-info";
+    const icon = st.status === "verified" ? "✅" : st.status === "error" || st.status === "disabled" ? "⚠️" : "ℹ️";
+    banner.className = `alert-box ${cls}`;
+    banner.innerHTML = `${icon} <b>${esc(st.action_label || "Last Action")}</b> (${esc((st.updated_uk || "").slice(5, 16))}): ${esc(st.message || st.status)}`;
+  } else if (!st.enabled) {
+    banner.className = "alert-box alert-info";
+    banner.innerHTML = `ℹ️ <b>Ready for setup:</b> Add <code>"enable_web_control": true</code> to <code>config.json</code> on your VPS, run <code>sunsynk_live_push.py</code> v7.2, and tap <b>🔓 Unlock</b> above to enter your Gist-only GitHub token.`;
+  } else {
+    banner.className = "alert-box alert-ok";
+    banner.innerHTML = `✅ <b>Connected &amp; Ready:</b> Live inverter settings synced. Tap any preset or edit below to update your Sunsynk.`;
+  }
+
+  // Active Auto-Revert Banner
+  const revBanner = $("ctrlRevertBanner");
+  if (st.revert_at_epoch && st.revert_at_uk) {
+    const minsLeft = Math.max(0, Math.round((Number(st.revert_at_epoch) - Date.now() / 1000) / 60));
+    revBanner.style.display = "flex";
+    revBanner.style.justifyContent = "space-between";
+    revBanner.style.alignItems = "center";
+    revBanner.style.flexWrap = "wrap";
+    revBanner.style.gap = "8px";
+    revBanner.innerHTML = `<span>⏱️ <b>Auto-Revert Active:</b> "${esc(st.revert_label || "Override")}" restores your previous schedule at <b>${esc(st.revert_at_uk.slice(11, 16))} UK</b> (~${minsLeft}m left).</span>` +
+      `<button type="button" class="mini-btn primary" id="btnCtrlRevertNow" ${!CTRL_UNLOCKED ? "disabled" : ""}>↩️ Revert Now</button>`;
+  } else {
+    revBanner.style.display = "none";
+  }
+
+  // Charge Advisor Preset Dynamic Preview
+  const adv = (HIST && HIST.advisor) || [];
+  if (adv.length) {
+    const latAdv = adv[adv.length - 1];
+    $("presetAdvisorTitle").textContent = `🤖 Advisor Plan (${fmt(latAdv.tgt_soc, 0)}% Target)`;
+    $("presetAdvisorDesc").textContent = `${latAdv.dt}: ${latAdv.ag_win && !/await/i.test(latAdv.ag_win) ? latAdv.ag_win : "00:00–05:00"} → ${fmt(latAdv.tgt_soc, 0)}% (${fmt(latAdv.pv_blend, 1)} kWh PV est.)`;
+  }
+
+  // Enable/disable presets & read-now button
+  document.querySelectorAll("#ctrlPresetGrid .preset-btn").forEach((btn) => {
+    btn.disabled = !CTRL_UNLOCKED || !!CTRL_PENDING_ID;
+  });
+  $("btnCtrlReadNow").disabled = !hasToken || !!CTRL_PENDING_ID;
+
+  // Populate draft from live tou_schedule (only if no unsaved edits exist!)
+  if (tou) {
+    $("ctrlLastRead").textContent = `Read ${(tou.read_at_uk || "").slice(5, 16)} UK`;
+    const newBase = touToFlatMap(tou);
+    const hasUnsaved = CTRL_DRAFT && Object.keys(getCtrlDiff()).length > 0;
+    CTRL_BASELINE = newBase;
+    if (!CTRL_DRAFT || (!fromLiveTick && !hasUnsaved) || !hasUnsaved) {
+      CTRL_DRAFT = { ...newBase };
+    }
+    renderControlFormInputs(tou);
+  } else {
+    $("ctrlLastRead").textContent = "Awaiting v7.2 read-back";
+    $("ctrlTouSlots").innerHTML = `<div class="alert-box alert-info" style="grid-column:1/-1;margin-bottom:0;">Waiting for live inverter settings from <code>sunsynk_logger.py</code> or <code>sunsynk_live_push.py</code> v7.2.</div>`;
+  }
+
+  // Recent Audit Log
+  const recent = st.recent || [];
+  if (recent.length) {
+    $("ctrlAuditLog").innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Status</th><th>Result</th></tr></thead><tbody>` +
+      recent.slice().reverse().map((r) => `<tr>
+        <td><b>${esc(r.at || "—")}</b></td>
+        <td>${esc(r.label || "—")}</td>
+        <td><span class="status-pill ${r.status === "verified" ? "on" : "off"}">${esc(String(r.status || "").toUpperCase())}</span></td>
+        <td style="text-align:left;white-space:normal;min-width:180px;">${esc(r.msg || "")}</td>
+      </tr>`).join("") + `</tbody></table></div>`;
+  } else {
+    $("ctrlAuditLog").innerHTML = `<div class="small muted">No remote commands sent yet. Every change and auto-revert is logged here and audited on Telegram.</div>`;
+  }
+}
+
+function renderControlFormInputs(tou) {
+  const d = CTRL_DRAFT || {};
+  const dis = !CTRL_UNLOCKED || !!CTRL_PENDING_ID;
+
+  const setVal = (id, val) => { const el = $(id); if (el) { el.value = val ?? ""; el.disabled = dis; } };
+  setVal("inpWorkMode", d.sysWorkMode ?? "2");
+  setVal("inpEnergyMode", d.energyMode ?? "1");
+  setVal("inpMaxSellW", d.solarMaxSellPower ?? "3680");
+  setVal("inpZeroExpW", d.zeroExportPower ?? "20");
+  setVal("inpGridChgA", d.sdBatteryCurrent ?? "60");
+  setVal("inpMaxChgA", d.batteryMaxCurrentCharge ?? "80");
+  setVal("inpMaxDisA", d.batteryMaxCurrentDischarge ?? "100");
+
+  const setTog = (id, isOn) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = isOn ? "ON" : "OFF";
+    el.className = "tog-btn" + (isOn ? " on" : "");
+    el.disabled = dis;
+  };
+  setTog("btnUseTimer", d.peakAndVallery === "1");
+  setTog("btnSolarSell", d.solarSell === "1");
+
+  // Read-only BMS safety chips
+  const sChips = [];
+  if (tou.bat_low_soc != null) sChips.push(`<span class="chip">⚠️ Low SOC Warn: ${fmt(tou.bat_low_soc, 0)}%</span>`);
+  if (tou.bat_restart_soc != null) sChips.push(`<span class="chip">🔄 Restart SOC: ${fmt(tou.bat_restart_soc, 0)}%</span>`);
+  if (tou.bat_shutdown_soc != null) sChips.push(`<span class="chip">🛑 Shutdown SOC: ${fmt(tou.bat_shutdown_soc, 0)}% (locked)</span>`);
+  const snaps = (HIST && HIST.snaps) || [];
+  const bmsS = snaps.slice().reverse().find((s) => s.bat_max_chg_a != null || s.bat_max_dis_a != null);
+  if (bmsS) sChips.push(`<span class="chip chip-cyan">🔋 Live BMS Cap: Chg ${fmt(bmsS.bat_max_chg_a, 0)}A / Dis ${fmt(bmsS.bat_max_dis_a, 0)}A</span>`);
+  $("ctrlSafetyChips").innerHTML = sChips.join("");
+
+  // 6-Slot ToU Editor Cards
+  const activeIdx = getActiveSlotIndex(tou);
+  const slotsHtml = [1, 2, 3, 4, 5, 6].map((i) => {
+    const isNow = (i - 1) === activeIdx;
+    const tVal = d[`sellTime${i}`] || "00:00";
+    const capVal = d[`cap${i}`] || "20";
+    const wVal = d[`sellTime${i}Pac`] || "4500";
+    const chgOn = !!d[`time${i}on`];
+    const slotDirty = CTRL_BASELINE && (
+      String(CTRL_BASELINE[`sellTime${i}`]) !== String(tVal) ||
+      String(CTRL_BASELINE[`cap${i}`]) !== String(capVal) ||
+      String(CTRL_BASELINE[`sellTime${i}Pac`]) !== String(wVal) ||
+      Boolean(CTRL_BASELINE[`time${i}on`]) !== chgOn
+    );
+    return `<div class="tou-slot-card ${isNow ? "active-now" : ""} ${slotDirty ? "dirty" : ""}">
+      <div class="tou-slot-head">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-weight:800;font-size:0.84rem;">Slot ${i}</span>
+          ${isNow ? `<span class="status-pill on">ACTIVE NOW</span>` : ""}
+        </div>
+        <button type="button" class="mini-btn ${chgOn ? "series-on" : ""}" data-slotchg="${i}" ${dis ? "disabled" : ""} style="${chgOn ? "border-color:var(--green);color:var(--green);" : ""}">
+          ${chgOn ? "⚡ GRID CHG ON" : "Grid Chg OFF"}
+        </button>
+      </div>
+      <div class="tou-slot-inputs">
+        <div>
+          <span class="tou-mini-lbl">Start Time</span>
+          <input type="time" class="ctrl-input" data-slotfield="sellTime${i}" value="${esc(tVal)}" ${dis ? "disabled" : ""} />
+        </div>
+        <div>
+          <span class="tou-mini-lbl">Target SOC %</span>
+          <input type="number" class="ctrl-input" data-slotfield="cap${i}" min="15" max="100" step="5" value="${esc(capVal)}" ${dis ? "disabled" : ""} />
+        </div>
+        <div>
+          <span class="tou-mini-lbl">Power (W)</span>
+          <input type="number" class="ctrl-input" data-slotfield="sellTime${i}Pac" min="500" max="8000" step="100" value="${esc(wVal)}" ${dis ? "disabled" : ""} />
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  $("ctrlTouSlots").innerHTML = slotsHtml;
+
+  updateCtrlDirtyUI();
+}
+
+function updateCtrlDirtyUI() {
+  const diff = getCtrlDiff();
+  const keys = Object.keys(diff);
+  document.querySelectorAll(".ctrl-field[data-cf]").forEach((el) => {
+    el.classList.toggle("dirty", keys.includes(el.dataset.cf));
+  });
+  const saveBtn = $("btnCtrlSaveAll");
+  const resetBtn = $("btnCtrlResetForm");
+  if (!keys.length) {
+    $("ctrlDiffSummary").textContent = "Matches live inverter settings";
+    saveBtn.textContent = "💾 Save Changes to Inverter";
+    saveBtn.disabled = true;
+    resetBtn.disabled = true;
+  } else {
+    $("ctrlDiffSummary").textContent = `${keys.length} unsaved change${keys.length === 1 ? "" : "s"} ready`;
+    saveBtn.textContent = `💾 Save ${keys.length} Change${keys.length === 1 ? "" : "s"} to Inverter`;
+    saveBtn.disabled = !CTRL_UNLOCKED || !!CTRL_PENDING_ID;
+    resetBtn.disabled = !!CTRL_PENDING_ID;
+  }
+}
+
+function startCtrlFastPoll() {
+  stopCtrlFastPoll();
+  CTRL_FAST_POLL_UNTIL = Date.now() + 90000;
+  CTRL_FAST_POLL = setInterval(() => {
+    if (!CTRL_PENDING_ID || Date.now() > CTRL_FAST_POLL_UNTIL) {
+      stopCtrlFastPoll();
+      if (CTRL_PENDING_ID) {
+        CTRL_PENDING_ID = null;
+        renderControlTab(true);
+      }
+      return;
+    }
+    fetchGistData("live");
+  }, 5000);
+}
+
+function stopCtrlFastPoll() {
+  if (CTRL_FAST_POLL) { clearInterval(CTRL_FAST_POLL); CTRL_FAST_POLL = null; }
+}
+
+async function sendControlCommand(action, actionLabel, payload = {}, revertAfter = "0") {
+  const pat = getSavedCtrlToken();
+  if (!pat) {
+    $("ctrlAuthBox").classList.add("open");
+    alert("Unlock controls first by pasting your Gist-only GitHub token.");
+    return;
+  }
+  if (!ACTIVE_GIST || ACTIVE_GIST.startsWith("PASTE_")) {
+    alert("Gist ID is not configured.");
+    return;
+  }
+  const cmdId = `cmd_${Math.floor(Date.now() / 1000)}_${Math.random().toString(36).slice(2, 6)}`;
+  const cmdBody = {
+    cmd_id: cmdId,
+    created_epoch: Math.floor(Date.now() / 1000),
+    action,
+    action_label: actionLabel,
+    revert_after: revertAfter || "0",
+    payload,
+  };
+
+  CTRL_PENDING_ID = cmdId;
+  renderControlTab(true);
+
+  try {
+    const resp = await fetch(`https://api.github.com/gists/${ACTIVE_GIST}`, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${pat}`,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        files: { "commands.json": { content: JSON.stringify(cmdBody, null, 2) } },
+      }),
+    });
+    if (!resp.ok) {
+      const txt = (await resp.text()).slice(0, 180);
+      CTRL_PENDING_ID = null;
+      $("ctrlStatusBanner").className = "alert-box alert-warn";
+      $("ctrlStatusBanner").innerHTML = `⚠️ <b>GitHub Gist Write Failed (HTTP ${resp.status}):</b> ${esc(txt)} (Check token has <code>gist</code> write permission.)`;
+      renderControlTab(true);
+      return;
+    }
+    startCtrlFastPoll();
+  } catch (err) {
+    CTRL_PENDING_ID = null;
+    $("ctrlStatusBanner").className = "alert-box alert-warn";
+    $("ctrlStatusBanner").innerHTML = `⚠️ <b>Network error sending command:</b> ${esc(err.message || err)}`;
+    renderControlTab(true);
+  }
+}
+
+function runQuickPreset(presetKey) {
+  const tou = getLiveTou();
+  const activeSlot = getActiveSlotIndex(tou) + 1; // 1..6
+  const snap = (LIVE && LIVE.now) || {};
+  const curSoc = snap.soc != null ? Number(snap.soc) : 50;
+  const revertSel = ($("selRevertAfter") && $("selRevertAfter").value) || "0";
+
+  let label = "", payload = {}, useRevert = revertSel;
+
+  if (presetKey === "force_charge") {
+    label = `Preset: Force Charge Now (Slot ${activeSlot} → 100%)`;
+    payload = { peakAndVallery: "1", [`cap${activeSlot}`]: "100", [`time${activeSlot}on`]: true };
+  } else if (presetKey === "hold_battery") {
+    const holdSoc = Math.max(20, Math.min(100, Math.ceil(curSoc / 5) * 5));
+    label = `Preset: Hold Battery (Slot ${activeSlot} → ${holdSoc}%)`;
+    payload = { peakAndVallery: "1", [`cap${activeSlot}`]: String(holdSoc), [`time${activeSlot}on`]: false };
+  } else if (presetKey === "normal_self_use") {
+    label = "Preset: Normal Self-Use (All 20%, Grid Chg OFF)";
+    useRevert = "0";
+    payload = {
+      sysWorkMode: "2", solarSell: "0", peakAndVallery: "1",
+      cap1: "20", time1on: false, cap2: "20", time2on: false,
+      cap3: "20", time3on: false, cap4: "20", time4on: false,
+      cap5: "20", time5on: false, cap6: "20", time6on: false,
+    };
+  } else if (presetKey === "cheap_night") {
+    label = "Preset: Cheap Overnight Charge (00:00–05:00 → 100%)";
+    useRevert = "0";
+    payload = {
+      sysWorkMode: "2", peakAndVallery: "1",
+      sellTime1: "00:00", cap1: "100", time1on: true,
+      sellTime2: "05:00", cap2: "20", time2on: false,
+      sellTime3: "09:00", cap3: "20", time3on: false,
+      sellTime4: "13:00", cap4: "20", time4on: false,
+      sellTime5: "16:00", cap5: "20", time5on: false,
+      sellTime6: "19:00", cap6: "20", time6on: false,
+    };
+  } else if (presetKey === "peak_export") {
+    label = "Preset: Peak Export (Selling First 16:00–19:00)";
+    payload = {
+      sysWorkMode: "0", solarSell: "1", peakAndVallery: "1",
+      sellTime4: "13:00", cap4: "95", time4on: false,
+      sellTime5: "16:00", cap5: "20", time5on: false,
+      sellTime6: "19:00", cap6: "20", time6on: false,
+    };
+  } else if (presetKey === "apply_advisor") {
+    const adv = (HIST && HIST.advisor) || [];
+    const latAdv = adv.length ? adv[adv.length - 1] : null;
+    const tgtSoc = latAdv && latAdv.tgt_soc != null ? Math.max(20, Math.min(100, Math.round(Number(latAdv.tgt_soc)))) : 80;
+    label = `Preset: Charge Advisor Overnight (${tgtSoc}%)`;
+    useRevert = "0";
+    payload = {
+      peakAndVallery: "1",
+      sellTime1: "00:00", cap1: String(tgtSoc), time1on: tgtSoc > 25,
+      sellTime2: "05:00", cap2: "20", time2on: false,
+    };
+  } else if (presetKey === "storm_backup") {
+    label = "Preset: Storm / Backup Mode (Hold 100%)";
+    payload = {
+      sysWorkMode: "2", peakAndVallery: "1",
+      cap1: "100", time1on: true, cap2: "100", time2on: true,
+      cap3: "100", time3on: true, cap4: "100", time4on: true,
+      cap5: "100", time5on: true, cap6: "100", time6on: true,
+    };
+  } else {
+    return;
+  }
+
+  const revNote = (useRevert && useRevert !== "0") ? `\nAuto-revert: ${useRevert}` : "\nAuto-revert: None (stays until changed)";
+  if (!confirm(`Apply to Sunsynk inverter?\n\n${label}${revNote}`)) return;
+  sendControlCommand("set_settings", label, payload, useRevert);
+}
+
+
 // ============================================================================
 // EVENT LISTENERS & INITIALIZATION
 // ============================================================================
@@ -3009,6 +3706,146 @@ function wireEvents() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && $("chartModal").classList.contains("open")) closeChartModal();
+  });
+
+  // Remote Control Tab Events (v7.3)
+  $("btnCtrlUnlockToggle").addEventListener("click", () => {
+    const box = $("ctrlAuthBox");
+    const savedPin = getSavedCtrlPin();
+    if (!CTRL_UNLOCKED && getSavedCtrlToken() && savedPin) {
+      const entered = prompt("Enter your Control PIN to unlock:");
+      if (entered === savedPin) {
+        CTRL_UNLOCKED = true;
+        box.classList.remove("open");
+        renderControlTab(true);
+        return;
+      }
+      if (entered !== null) alert("Incorrect PIN.");
+      return;
+    }
+    box.classList.toggle("open");
+    if (box.classList.contains("open")) {
+      $("inpCtrlToken").value = getSavedCtrlToken() ? "••••••••••••" : "";
+      $("inpCtrlPin").value = savedPin;
+    }
+  });
+
+  $("btnCtrlSaveToken").addEventListener("click", () => {
+    const rawTok = $("inpCtrlToken").value.trim();
+    const pin = $("inpCtrlPin").value.trim();
+    if (rawTok && !rawTok.startsWith("••")) {
+      localStorage.setItem("sunsynk_ctrl_pat", rawTok);
+    }
+    if (!getSavedCtrlToken()) {
+      alert("Please paste your Gist-only GitHub token first.");
+      return;
+    }
+    if (pin) localStorage.setItem("sunsynk_ctrl_pin", pin);
+    else localStorage.removeItem("sunsynk_ctrl_pin");
+    CTRL_UNLOCKED = true;
+    $("ctrlAuthBox").classList.remove("open");
+    renderControlTab(true);
+  });
+
+  $("btnCtrlLockNow").addEventListener("click", () => {
+    CTRL_UNLOCKED = false;
+    $("ctrlAuthBox").classList.remove("open");
+    renderControlTab(true);
+  });
+
+  $("btnCtrlForgetToken").addEventListener("click", () => {
+    if (!confirm("Forget the GitHub control token saved on this device?")) return;
+    localStorage.removeItem("sunsynk_ctrl_pat");
+    localStorage.removeItem("sunsynk_ctrl_pin");
+    CTRL_UNLOCKED = false;
+    $("inpCtrlToken").value = "";
+    $("inpCtrlPin").value = "";
+    $("ctrlAuthBox").classList.remove("open");
+    renderControlTab(true);
+  });
+
+  $("btnCtrlReadNow").addEventListener("click", () => {
+    sendControlCommand("refresh_settings", "Read Live Inverter Settings", {}, "0");
+  });
+
+  $("ctrlPresetGrid").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-preset]");
+    if (btn && !btn.disabled) runQuickPreset(btn.dataset.preset);
+  });
+
+  $("ctrlRevertBanner").addEventListener("click", (e) => {
+    if (e.target.closest("#btnCtrlRevertNow")) {
+      if (confirm("Cancel the timer and restore your previous inverter schedule now?")) {
+        sendControlCommand("revert_now", "Manual Revert Now", {}, "0");
+      }
+    }
+  });
+
+  // System Mode, Export & Battery Limits input bindings
+  const bindDraftInput = (id, key) => {
+    $(id).addEventListener("input", (e) => {
+      if (!CTRL_DRAFT) CTRL_DRAFT = {};
+      CTRL_DRAFT[key] = e.target.value;
+      updateCtrlDirtyUI();
+    });
+  };
+  bindDraftInput("inpWorkMode", "sysWorkMode");
+  bindDraftInput("inpEnergyMode", "energyMode");
+  bindDraftInput("inpMaxSellW", "solarMaxSellPower");
+  bindDraftInput("inpZeroExpW", "zeroExportPower");
+  bindDraftInput("inpGridChgA", "sdBatteryCurrent");
+  bindDraftInput("inpMaxChgA", "batteryMaxCurrentCharge");
+  bindDraftInput("inpMaxDisA", "batteryMaxCurrentDischarge");
+
+  $("btnUseTimer").addEventListener("click", () => {
+    if (!CTRL_DRAFT) CTRL_DRAFT = {};
+    CTRL_DRAFT.peakAndVallery = CTRL_DRAFT.peakAndVallery === "1" ? "0" : "1";
+    const on = CTRL_DRAFT.peakAndVallery === "1";
+    $("btnUseTimer").textContent = on ? "ON" : "OFF";
+    $("btnUseTimer").className = "tog-btn" + (on ? " on" : "");
+    updateCtrlDirtyUI();
+  });
+
+  $("btnSolarSell").addEventListener("click", () => {
+    if (!CTRL_DRAFT) CTRL_DRAFT = {};
+    CTRL_DRAFT.solarSell = CTRL_DRAFT.solarSell === "1" ? "0" : "1";
+    const on = CTRL_DRAFT.solarSell === "1";
+    $("btnSolarSell").textContent = on ? "ON" : "OFF";
+    $("btnSolarSell").className = "tog-btn" + (on ? " on" : "");
+    updateCtrlDirtyUI();
+  });
+
+  $("ctrlTouSlots").addEventListener("input", (e) => {
+    const inp = e.target.closest("[data-slotfield]");
+    if (!inp || !CTRL_DRAFT) return;
+    CTRL_DRAFT[inp.dataset.slotfield] = inp.value;
+    updateCtrlDirtyUI();
+  });
+
+  $("ctrlTouSlots").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-slotchg]");
+    if (!btn || btn.disabled || !CTRL_DRAFT) return;
+    const i = btn.dataset.slotchg;
+    CTRL_DRAFT[`time${i}on`] = !CTRL_DRAFT[`time${i}on`];
+    renderControlFormInputs(getLiveTou() || {});
+  });
+
+  $("btnCtrlResetForm").addEventListener("click", () => {
+    if (CTRL_BASELINE) {
+      CTRL_DRAFT = { ...CTRL_BASELINE };
+      renderControlFormInputs(getLiveTou() || {});
+    }
+  });
+
+  $("btnCtrlSaveAll").addEventListener("click", () => {
+    const diff = getCtrlDiff();
+    const keys = Object.keys(diff);
+    if (!keys.length) return;
+    const summary = keys.slice(0, 6).map((k) => `${k}=${diff[k]}`).join(", ") + (keys.length > 6 ? ` (+${keys.length - 6} more)` : "");
+    if (!confirm(`Write ${keys.length} setting change(s) to your Sunsynk inverter?
+
+${summary}`)) return;
+    sendControlCommand("set_settings", `Custom Update (${keys.length} fields)`, diff, "0");
   });
 
   // Refresh immediately when returning to PWA from background
